@@ -36,7 +36,7 @@ namespace Quclip
         private static void RenderPreview(string outDir)
         {
             Directory.CreateDirectory(outDir);
-            var win = new MainWindow
+            var win = new MainWindow(true)
             {
                 ShowInTaskbar = false,
                 WindowStartupLocation = WindowStartupLocation.Manual,
@@ -55,6 +55,11 @@ namespace Quclip
             win.PreviewRecording();
             win.UpdateLayout();
             RenderOne(win, Path.Combine(outDir, "recording.png"));
+
+            win.PreviewIdle();
+            win.PreviewClipNaming();
+            win.UpdateLayout();
+            RenderOne(win, Path.Combine(outDir, "clipname.png"));
 
             win.PreviewIdle();
             win.Close();

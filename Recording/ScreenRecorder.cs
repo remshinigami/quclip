@@ -16,6 +16,11 @@ namespace Quclip.Recording
     {
         private readonly int _fps;
         private readonly int _targetHeight;
+        private readonly bool _segmented;
+        private readonly int _segmentSeconds;
+        private readonly string _segmentDirectory;
+        private readonly string _segmentListPath;
+        private readonly string _segmentPattern;
 
         private Process _proc;
         private readonly StringBuilder _stderr = new StringBuilder();
@@ -24,6 +29,22 @@ namespace Quclip.Recording
         {
             _fps = (fps == 60) ? 60 : 30;
             _targetHeight = (targetHeight == 720) ? 720 : 1080;
+        }
+
+        /// <summary>
+        /// Segment mode: writes short MPEG-TS files (and a CSV list) instead of one MP4, for the
+        /// always-on rolling buffer. Keyframes are forced every <paramref name="segmentSeconds"/>.
+        /// </summary>
+        public ScreenRecorder(int fps, int targetHeight, string segmentDirectory, int segmentSeconds = 2)
+            : this(fps, targetHeight)
+        {
+            if (string.IsNullOrEmpty(segmentDirectory))
+                throw new ArgumentException("segmentDirectory is required.");
+            _segmented = true;
+            _segmentSeconds = segmentSeconds < 1 ? 1 : segmentSeconds;
+            _segmentDirectory = segmentDirectory;
+            _segmentListPath = Path.Combine(segmentDirectory, "segments.csv");
+            _segmentPattern = Path.Combine(segmentDirectory, "seg_%05d.ts");
         }
 
         public string Mode { get; private set; }
@@ -41,11 +62,19 @@ namespace Quclip.Recording
             if (!Ffmpeg.Exists)
                 throw new FileNotFoundException("ffmpeg.exe was not found next to quclip.exe.");
 
+            if (_segmented)
+            {
+                Directory.CreateDirectory(_segmentDirectory);
+                outputPath = _segmentPattern;
+            }
+
             string scale = "scale=-2:'min(ih," + _targetHeight + ")':flags=bicubic";
 
             string ddaInput = "-f lavfi -i \"ddagrab=output_idx=0:framerate=" + _fps +
                               ",hwdownload,format=bgra," + scale + "\"";
             if (TryStart(BuildArgs(outputPath, ddaInput, null, audioPipeName), "ddagrab")) return;
+
+            if (_segmented) ClearSegmentFiles();
 
             string gdiPipe = audioPipeName;
             if (gdiPipe != null && renewAudioPipe != null)
@@ -58,6 +87,17 @@ namespace Quclip.Recording
             if (TryStart(BuildArgs(outputPath, gdiInput, scale, gdiPipe), "gdigrab")) return;
 
             throw new InvalidOperationException("Could not start screen capture. " + LastError);
+        }
+
+        private void ClearSegmentFiles()
+        {
+            try
+            {
+                if (!Directory.Exists(_segmentDirectory)) return;
+                foreach (var f in Directory.GetFiles(_segmentDirectory, "seg_*.ts")) { try { File.Delete(f); } catch { } }
+                if (File.Exists(_segmentListPath)) { try { File.Delete(_segmentListPath); } catch { } }
+            }
+            catch { }
         }
 
         private string BuildArgs(string outputPath, string videoInput, string videoFilter, string audioPipeName)
@@ -84,12 +124,29 @@ namespace Quclip.Recording
                 sb.Append("-an ");
 
             sb.Append("-c:v libx264 -preset ultrafast -crf 20 -pix_fmt yuv420p -g ").Append(_fps * 2).Append(" ");
+            if (_segmented)
+            {
+                sb.Append("-keyint_min ").Append(_fps * 2)
+                  .Append(" -sc_threshold 0 -force_key_frames ")
+                  .Append(Ffmpeg.Quote("expr:gte(t,n_forced*" + _segmentSeconds + ")")).Append(" ");
+            }
             if (audio)
                 sb.Append("-c:a aac -b:a 160k -ar 48000 ");
 
-            // Plain (non-fragmented) MP4: ffmpeg writes the index when it exits on 'q', so the file
-            // has full metadata and works everywhere; no faststart rewrite is needed.
-            sb.Append("-f mp4 ").Append(Ffmpeg.Quote(outputPath));
+            if (_segmented)
+            {
+                sb.Append("-f segment -segment_time ").Append(_segmentSeconds)
+                  .Append(" -segment_format mpegts -segment_list ")
+                  .Append(Ffmpeg.Quote(_segmentListPath))
+                  .Append(" -segment_list_type csv ")
+                  .Append(Ffmpeg.Quote(outputPath));
+            }
+            else
+            {
+                // Plain (non-fragmented) MP4: ffmpeg writes the index when it exits on 'q', so the file
+                // has full metadata and works everywhere; no faststart rewrite is needed.
+                sb.Append("-f mp4 ").Append(Ffmpeg.Quote(outputPath));
+            }
             return sb.ToString();
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -17,9 +18,18 @@ namespace Quclip
         private enum UiState { Idle, Starting, Recording, Saving }
         private enum StatusKind { Normal, Error, Good }
 
+        private sealed class PendingReverse
+        {
+            public ClipSnapshot Snapshot;
+            public RollingBuffer Buffer;
+            public string Label;
+            public int Seconds;
+        }
+
         private UiState _state = UiState.Idle;
         private bool _savingIsDiscard;
         private bool _settingsOpen;
+        private bool _optionsDirty;
         private readonly RecordingOptions _options;
 
         private ScreenRecorder _screen;
@@ -36,15 +46,40 @@ namespace Quclip
         private string _recordNote = "";
         private int _hintToken;
 
-        // clay / GitHub blue-grey palette
-        private static readonly Brush BlueBrush = MakeGradient("#6CB4FF", "#388BFD");
-        private static readonly Brush GreenBrush = MakeGradient("#56D364", "#2DA44E");
-        private static readonly Brush StatusNormalBrush = MakeSolid("#8B98AB");
-        private static readonly Brush StatusErrorBrush = MakeSolid("#FF8A94");
-        private static readonly Brush StatusGoodBrush = MakeSolid("#6FD88F");
+        // always-on rolling buffer
+        private RollingBuffer _rolling;
+        private readonly List<RollingBuffer> _retiredBuffers = new List<RollingBuffer>();
+        private bool _bufferStarting;
+        private int _bufferToken;
+        private int _bufferRetryCount;
+        private DateTime _bufferRetryAt = DateTime.MinValue;
+        private string _lastBufferError;
+        private DateTime _lastCleanup = DateTime.MinValue;
 
-        public MainWindow()
+        // reverse (last 2 / 5 min) flow
+        private PendingReverse _pendingReverse;
+        private PendingReverse _extractingClip;
+        private RollingBuffer _snapshotTarget;
+        private bool _snapshotting;
+        private bool _extracting;
+        private bool _closeRequested;
+
+        // dev preview (--render)
+        private readonly bool _previewMode;
+        private bool _previewReady;
+
+        // grey ink / cream paper palette
+        private static readonly Brush RecordBrush = MakeSolid("#4A463F");
+        private static readonly Brush SaveBrush = MakeSolid("#2E2B27");
+        private static readonly Brush StatusNormalBrush = MakeSolid("#7A746A");
+        private static readonly Brush StatusErrorBrush = MakeSolid("#2A2723");
+        private static readonly Brush StatusGoodBrush = MakeSolid("#2A2723");
+
+        public MainWindow() : this(false) { }
+
+        public MainWindow(bool previewMode)
         {
+            _previewMode = previewMode;
             InitializeComponent();
 
             _options = RecordingOptions.Load();
@@ -56,12 +91,7 @@ namespace Quclip
             _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
             _uiTimer.Tick += UiTimer_Tick;
 
-            Loaded += (s, e) =>
-            {
-                CleanupStaleTemp();
-                UpdateUi();
-                SetStatus("Ready to record", StatusKind.Normal);
-            };
+            Loaded += MainWindow_Loaded;
             Closing += MainWindow_Closing;
         }
 
@@ -70,16 +100,6 @@ namespace Quclip
         private static Brush MakeSolid(string hex)
         {
             var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
-            b.Freeze();
-            return b;
-        }
-
-        private static Brush MakeGradient(string top, string bottom)
-        {
-            var b = new LinearGradientBrush(
-                (Color)ColorConverter.ConvertFromString(top),
-                (Color)ColorConverter.ConvertFromString(bottom),
-                new Point(0, 0), new Point(0, 1));
             b.Freeze();
             return b;
         }
@@ -103,6 +123,7 @@ namespace Quclip
             StatusText.Foreground = kind == StatusKind.Error ? StatusErrorBrush
                                  : kind == StatusKind.Good ? StatusGoodBrush
                                  : StatusNormalBrush;
+            StatusText.FontWeight = kind == StatusKind.Error ? FontWeights.SemiBold : FontWeights.Normal;
         }
 
         private void StartPulse()
@@ -131,21 +152,40 @@ namespace Quclip
             RecDot.Opacity = 1;
         }
 
+        private bool IsReverseBusy
+        {
+            get { return _snapshotting || _extracting || _pendingReverse != null; }
+        }
+
         private void UpdateUi()
         {
             bool recording = _state == UiState.Recording;
+            bool idle = _state == UiState.Idle;
+            bool reverseBusy = _snapshotting || _extracting;
+            bool bufferReady = _previewMode ? _previewReady : (_rolling != null && !_bufferStarting);
+            bool canClip = bufferReady && (idle || recording) && !reverseBusy && _pendingReverse == null;
 
-            MicToggle.IsEnabled = _state == UiState.Idle;
-            SysToggle.IsEnabled = _state == UiState.Idle;
-            SettingsToggle.IsEnabled = _state == UiState.Idle;
+            bool idleControls = idle && !_bufferStarting && !reverseBusy && _pendingReverse == null;
+            MicToggle.IsEnabled = idleControls && !_settingsOpen;
+            SysToggle.IsEnabled = idleControls && !_settingsOpen;
+            SettingsToggle.IsEnabled = idleControls;
+
             DiscardBtn.Visibility = recording ? Visibility.Visible : Visibility.Collapsed;
 
             RecDot.Visibility = recording ? Visibility.Visible : Visibility.Collapsed;
             TimeText.Visibility = recording ? Visibility.Visible : Visibility.Collapsed;
             StatusText.Margin = recording ? new Thickness(8, 0, 0, 0) : new Thickness(0);
 
-            OpenFolderBtn.Visibility = (_state == UiState.Idle && _lastSavedPath != null)
+            OpenFolderBtn.Visibility = (idle && _lastSavedPath != null)
                 ? Visibility.Visible : Visibility.Collapsed;
+
+            Clip2Btn.IsEnabled = canClip;
+            Clip5Btn.IsEnabled = canClip;
+            string clipTip = canClip
+                ? "Save the last {0} to Desktop\\quclip.clips\\reverse"
+                : (bufferReady ? "Reverse clip is busy or unavailable right now" : "Background buffer is starting…");
+            Clip2Btn.ToolTip = canClip ? string.Format(clipTip, "2 minutes") : clipTip;
+            Clip5Btn.ToolTip = canClip ? string.Format(clipTip, "5 minutes") : clipTip;
 
             RecordIcon.Visibility = Visibility.Visible;
             SaveIcon.Visibility = Visibility.Collapsed;
@@ -153,23 +193,23 @@ namespace Quclip
             switch (_state)
             {
                 case UiState.Idle:
-                    PrimaryBtn.IsEnabled = true;
-                    PrimaryBtn.Background = BlueBrush;
-                    PrimaryLabel.Text = "Record";
+                    PrimaryBtn.IsEnabled = !_bufferStarting && !reverseBusy;
+                    PrimaryBtn.Background = RecordBrush;
+                    PrimaryLabel.Text = _bufferStarting ? "Starting…" : (_extracting ? "Saving clip…" : "Record");
                     DiscardBtn.IsEnabled = true;
                     StopPulse();
                     break;
 
                 case UiState.Starting:
                     PrimaryBtn.IsEnabled = false;
-                    PrimaryBtn.Background = BlueBrush;
+                    PrimaryBtn.Background = RecordBrush;
                     PrimaryLabel.Text = "Starting…";
                     StopPulse();
                     break;
 
                 case UiState.Recording:
                     PrimaryBtn.IsEnabled = true;
-                    PrimaryBtn.Background = GreenBrush;
+                    PrimaryBtn.Background = SaveBrush;
                     RecordIcon.Visibility = Visibility.Collapsed;
                     SaveIcon.Visibility = Visibility.Visible;
                     PrimaryLabel.Text = "Save clip";
@@ -179,7 +219,7 @@ namespace Quclip
 
                 case UiState.Saving:
                     PrimaryBtn.IsEnabled = false;
-                    PrimaryBtn.Background = GreenBrush;
+                    PrimaryBtn.Background = SaveBrush;
                     RecordIcon.Visibility = Visibility.Collapsed;
                     SaveIcon.Visibility = _savingIsDiscard ? Visibility.Collapsed : Visibility.Visible;
                     PrimaryLabel.Text = _savingIsDiscard ? "Discarding…" : "Saving…";
@@ -233,17 +273,29 @@ namespace Quclip
 
         private void SettingsToggle_Click(object sender, RoutedEventArgs e)
         {
-            if (_state != UiState.Idle)
+            if (_state != UiState.Idle || _bufferStarting || _snapshotting || _extracting || _pendingReverse != null)
             {
-                SettingsToggle.IsChecked = false;
+                SettingsToggle.IsChecked = _settingsOpen;
                 return;
             }
-            SetSettingsOpen(SettingsToggle.IsChecked == true);
+            bool open = SettingsToggle.IsChecked == true;
+            SetSettingsOpen(open);
+            if (!open) ApplyOptionsAfterSettings();
         }
 
         private void SettingsDoneBtn_Click(object sender, RoutedEventArgs e)
         {
             SetSettingsOpen(false);
+            ApplyOptionsAfterSettings();
+        }
+
+        private void ApplyOptionsAfterSettings()
+        {
+            if (!_optionsDirty) return;
+            _optionsDirty = false;
+            if (_previewMode) return;
+            if (_state == UiState.Idle && !_bufferStarting && !IsReverseBusy)
+                _ = RestartRollingBufferAsync(false, true);
         }
 
         private void OptionBtn_Click(object sender, RoutedEventArgs e)
@@ -255,9 +307,23 @@ namespace Quclip
                 _options.Height = height;
                 _options.Fps = fps;
                 _options.Save();
+                if (!_previewMode && _state == UiState.Idle)
+                    _optionsDirty = true;
             }
-            if (_state == UiState.Idle)
+            if (_state == UiState.Idle && !_settingsOpen)
                 SetStatus("Settings: " + OptionsSummary(), StatusKind.Normal);
+        }
+
+        private void ClickSoundToggle()
+        {
+            // placeholder to keep the event wired even if the app is in preview mode
+        }
+
+        private async void AudioToggle_Click(object sender, RoutedEventArgs e)
+        {
+            if (_previewMode) return;
+            if (_state != UiState.Idle || _settingsOpen || _bufferStarting || IsReverseBusy) return;
+            await RestartRollingBufferAsync(false, true);
         }
 
         private void CleanupSessionDir()
@@ -284,6 +350,198 @@ namespace Quclip
             catch { }
         }
 
+        // ---------------------------------------------------------------- rolling buffer lifecycle
+
+        private async Task RestartRollingBufferAsync(bool initial, bool userInitiated)
+        {
+            if (_previewMode) return;
+            if (IsReverseBusy) return;
+
+            int token = ++_bufferToken;
+            if (userInitiated)
+            {
+                _bufferRetryCount = 0;
+                _bufferRetryAt = DateTime.MinValue;
+            }
+
+            var old = _rolling;
+            _rolling = null;
+            _bufferStarting = true;
+
+            bool useMic = MicToggle.IsChecked == true;
+            bool useSys = SysToggle.IsChecked == true;
+            int fps = _options.Fps;
+            int height = _options.Height;
+
+            UpdateUi();
+            if (_state == UiState.Idle && _pendingReverse == null)
+                SetStatus("Starting background buffer…", StatusKind.Normal);
+
+            RollingBuffer created = null;
+            Exception failure = null;
+            await Task.Run(() =>
+            {
+                try
+                {
+                    if (old != null) { try { old.Dispose(); } catch { } }
+                    var b = new RollingBuffer(height, fps, useSys, useMic);
+                    b.Start();
+                    created = b;
+                }
+                catch (Exception ex)
+                {
+                    failure = ex;
+                }
+            });
+
+            if (token != _bufferToken)
+            {
+                if (created != null) { try { created.Dispose(); } catch { } }
+                return;
+            }
+
+            _bufferStarting = false;
+
+            if (failure != null)
+            {
+                _rolling = null;
+                _lastBufferError = failure.Message;
+                _bufferRetryCount = initial ? 1 : _bufferRetryCount + 1;
+                if (_bufferRetryCount <= 3)
+                {
+                    _bufferRetryAt = DateTime.UtcNow.AddSeconds(3);
+                    UpdateUi();
+                    if (_state == UiState.Idle)
+                    {
+                        SetStatus("Background buffer unavailable — retrying…", StatusKind.Error);
+                        StatusText.ToolTip = _lastBufferError;
+                    }
+                }
+                else
+                {
+                    _bufferRetryAt = DateTime.MinValue;
+                    UpdateUi();
+                    if (_state == UiState.Idle)
+                    {
+                        SetStatus("Background buffer unavailable", StatusKind.Error);
+                        StatusText.ToolTip = _lastBufferError;
+                    }
+                }
+            }
+            else
+            {
+                _rolling = created;
+                _lastBufferError = null;
+                _bufferRetryCount = 0;
+                _bufferRetryAt = DateTime.MinValue;
+                UpdateUi();
+                if (_state == UiState.Idle && _pendingReverse == null)
+                    SetStatus("Ready · buffer active", StatusKind.Normal);
+                else if (_state == UiState.Recording && _pendingReverse == null)
+                    RestoreStateStatus();
+            }
+
+            if (_closeRequested) TryCloseAfterPending();
+        }
+
+        private bool IsBufferInUse(RollingBuffer b)
+        {
+            return (_pendingReverse != null && ReferenceEquals(_pendingReverse.Buffer, b))
+                || (_extractingClip != null && ReferenceEquals(_extractingClip.Buffer, b))
+                || ReferenceEquals(_snapshotTarget, b);
+        }
+
+        private void DisposeRetiredBuffers()
+        {
+            if (_retiredBuffers.Count == 0) return;
+            var keep = new List<RollingBuffer>();
+            foreach (var b in _retiredBuffers)
+            {
+                if (IsBufferInUse(b)) { keep.Add(b); continue; }
+                var dead = b;
+                Task.Run(() => { try { dead.Dispose(); } catch { } });
+            }
+            _retiredBuffers.Clear();
+            _retiredBuffers.AddRange(keep);
+        }
+
+        private void HandleRollingExited()
+        {
+            var dead = _rolling;
+            if (dead == null) return;
+            _rolling = null;
+
+            string err = "";
+            try { err = dead.LastError; } catch { }
+            _lastBufferError = "The background buffer stopped unexpectedly." +
+                               (string.IsNullOrEmpty(err) ? "" : " " + err);
+
+            if (IsBufferInUse(dead)) _retiredBuffers.Add(dead);
+            else Task.Run(() => { try { dead.Dispose(); } catch { } });
+
+            _bufferRetryCount = 1;
+            _bufferRetryAt = DateTime.UtcNow.AddSeconds(2);
+            UpdateUi();
+
+            if (_state == UiState.Idle)
+            {
+                SetStatus("Background buffer stopped — restarting…", StatusKind.Error);
+                StatusText.ToolTip = _lastBufferError;
+            }
+            else if (_state == UiState.Recording)
+            {
+                SetStatus("Background buffer stopped · recording continues", StatusKind.Error);
+                StatusText.ToolTip = _lastBufferError;
+            }
+        }
+
+        private void TickRollingBuffer()
+        {
+            if (_previewMode) return;
+
+            if (_rolling != null && !_bufferStarting && _rolling.HasExited)
+                HandleRollingExited();
+
+            if (_rolling == null && !_bufferStarting && !IsReverseBusy &&
+                (_state == UiState.Idle || _state == UiState.Recording) && !_closeRequested &&
+                _bufferRetryAt != DateTime.MinValue && DateTime.UtcNow >= _bufferRetryAt)
+            {
+                _bufferRetryAt = DateTime.MinValue;
+                _ = RestartRollingBufferAsync(false, false);
+            }
+
+            if (_rolling != null && !_bufferStarting &&
+                (DateTime.UtcNow - _lastCleanup).TotalSeconds >= 2)
+            {
+                _lastCleanup = DateTime.UtcNow;
+                var b = _rolling;
+                Task.Run(() => { try { b.CleanupOld(); } catch { } });
+            }
+        }
+
+        private void RestoreStateStatus()
+        {
+            if (_state == UiState.Recording)
+            {
+                if (_videoInterrupted)
+                    SetStatus("Video interrupted: you can save or discard", StatusKind.Error);
+                else
+                    SetStatus(OptionsSummary() + _recordNote, StatusKind.Normal);
+            }
+            else if (_state == UiState.Idle)
+            {
+                if (_bufferStarting)
+                    SetStatus("Starting background buffer…", StatusKind.Normal);
+                else if (_rolling != null)
+                    SetStatus("Ready · buffer active", StatusKind.Normal);
+                else if (!string.IsNullOrEmpty(_lastBufferError))
+                {
+                    SetStatus("Background buffer unavailable", StatusKind.Error);
+                    StatusText.ToolTip = _lastBufferError;
+                }
+            }
+        }
+
         // ---------------------------------------------------------------- dev preview hooks (used by --render)
 
         public void PreviewOpenSettings(bool open)
@@ -301,23 +559,39 @@ namespace Quclip
 
         public void PreviewRecording()
         {
+            HideClipNameOverlayVisual();
+            _previewReady = true;
             _state = UiState.Recording;
             UpdateUi();
             TimeText.Text = "00:12";
             SetStatus(OptionsSummary(), StatusKind.Normal);
         }
 
-        public void PreviewIdle()
+        public void PreviewClipNaming()
         {
+            HideClipNameOverlayVisual();
+            _previewReady = true;
             _state = UiState.Idle;
             UpdateUi();
+            SetStatus("Ready · buffer active", StatusKind.Normal);
+            ShowClipNameOverlayVisual("2 min", "clutch 1v1");
+        }
+
+        public void PreviewIdle()
+        {
+            HideClipNameOverlayVisual();
+            _previewReady = true;
+            _state = UiState.Idle;
+            UpdateUi();
+            TimeText.Text = "00:00";
+            SetStatus("Ready · buffer active", StatusKind.Normal);
         }
 
         // ---------------------------------------------------------------- start
 
         private async Task StartRecordingAsync()
         {
-            if (_state != UiState.Idle) return;
+            if (_state != UiState.Idle || _bufferStarting) return;
 
             if (!Ffmpeg.Exists)
             {
@@ -327,6 +601,7 @@ namespace Quclip
             }
 
             CloseSettingsImmediate();
+            _optionsDirty = false;
 
             _state = UiState.Starting;
             _videoInterrupted = false;
@@ -375,7 +650,12 @@ namespace Quclip
 
                 _state = UiState.Idle;
                 UpdateUi();
-                SetStatus("Ready to record", StatusKind.Normal);
+                SetStatus(_rolling != null ? "Ready · buffer active" : "Ready to record", StatusKind.Normal);
+                if (_closeRequested)
+                {
+                    TryCloseAfterPending();
+                    return;
+                }
                 MessageBox.Show(this, "Could not start recording.\n" + failure.Message, "quclip",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
@@ -391,37 +671,298 @@ namespace Quclip
             if (useSys && audio.SystemRequestedFailed) _recordNote += " · system audio unavailable";
 
             _watch.Restart();
-            _uiTimer.Start();
             _state = UiState.Recording;
             UpdateUi();
             TimeText.Text = "00:00";
             SetStatus(height + "p · " + fps + " fps" + _recordNote, StatusKind.Normal);
+            if (_closeRequested)
+            {
+                await DiscardAsync();
+                return;
+            }
+        }
+
+        private void MainWindow_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (_previewMode)
+            {
+                _previewReady = true;
+                UpdateUi();
+                SetStatus("Ready · buffer active", StatusKind.Normal);
+                return;
+            }
+
+            CleanupStaleTemp();
+            _bufferStarting = true;
+            UpdateUi();
+            SetStatus("Starting background buffer…", StatusKind.Normal);
+            _uiTimer.Start();
+            _ = RestartRollingBufferAsync(true, true);
         }
 
         private void UiTimer_Tick(object sender, EventArgs e)
         {
-            if (_state != UiState.Recording) return;
-
-            if (!_videoInterrupted && _screen != null && _screen.HasExited)
+            if (_state == UiState.Recording)
             {
-                _videoInterrupted = true;
-                _watch.Stop();
-                SetStatus("Video interrupted: you can save or discard", StatusKind.Error);
+                if (!_videoInterrupted && _screen != null && _screen.HasExited)
+                {
+                    _videoInterrupted = true;
+                    _watch.Stop();
+                    SetStatus("Video interrupted: you can save or discard", StatusKind.Error);
+                }
+                else if (!_videoInterrupted)
+                {
+                    TimeText.Text = FormatElapsed(_watch.Elapsed);
+                }
+            }
+
+            TickRollingBuffer();
+        }
+
+        // ---------------------------------------------------------------- reverse clips (last 2 / 5 min)
+
+        private async void Clip2Btn_Click(object sender, RoutedEventArgs e)
+        {
+            await BeginReverseClipAsync(120, "2 min");
+        }
+
+        private async void Clip5Btn_Click(object sender, RoutedEventArgs e)
+        {
+            await BeginReverseClipAsync(300, "5 min");
+        }
+
+        private async Task BeginReverseClipAsync(int seconds, string label)
+        {
+            if (_previewMode) return;
+            if (_state != UiState.Idle && _state != UiState.Recording) return;
+            if (_bufferStarting || _snapshotting || _extracting || _pendingReverse != null) return;
+
+            var buffer = _rolling;
+            if (buffer == null || buffer.HasExited)
+            {
+                SetStatus("Background buffer is not ready yet", StatusKind.Error);
                 return;
             }
 
-            if (!_videoInterrupted)
+            _snapshotTarget = buffer;
+            _snapshotting = true;
+            UpdateUi();
+            SetStatus("Capturing last " + label + "…", StatusKind.Normal);
+
+            ClipSnapshot snapshot = null;
+            Exception failure = null;
+            try
             {
-                TimeText.Text = FormatElapsed(_watch.Elapsed);
+                snapshot = await Task.Run(() => buffer.TakeSnapshot(seconds));
             }
+            catch (Exception ex)
+            {
+                failure = ex;
+            }
+
+            _snapshotting = false;
+            _snapshotTarget = null;
+
+            if (failure != null || snapshot == null)
+            {
+                UpdateUi();
+                RestoreStateStatus();
+                SetStatus("Could not capture the clip", StatusKind.Error);
+                StatusText.ToolTip = failure != null ? failure.Message : "Unknown error.";
+                DisposeRetiredBuffers();
+                if (_closeRequested) TryCloseAfterPending();
+                return;
+            }
+
+            if (_closeRequested)
+            {
+                try { buffer.ReleaseSnapshot(snapshot); } catch { }
+                UpdateUi();
+                DisposeRetiredBuffers();
+                TryCloseAfterPending();
+                return;
+            }
+
+            _pendingReverse = new PendingReverse
+            {
+                Snapshot = snapshot,
+                Buffer = buffer,
+                Label = label,
+                Seconds = seconds,
+            };
+            UpdateUi();
+            RestoreStateStatus();
+            ShowClipNameOverlayVisual(label, "");
+            _ = Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_pendingReverse != null)
+                {
+                    ClipNameBox.Focus();
+                    Keyboard.Focus(ClipNameBox);
+                    ClipNameBox.SelectAll();
+                }
+            }), DispatcherPriority.Input);
+        }
+
+        private void ShowClipNameOverlayVisual(string label, string sampleText)
+        {
+            ClipNameTitle.Text = "Name your clip";
+            ClipNameSub.Text = "Last " + label + " · saved to Desktop\\quclip.clips\\reverse.";
+            ClipNameBox.Text = sampleText ?? "";
+            ClipNameError.Visibility = Visibility.Collapsed;
+            ClipNameOverlay.Visibility = Visibility.Visible;
+            MainPanel.IsEnabled = false;
+        }
+
+        private void HideClipNameOverlayVisual()
+        {
+            ClipNameOverlay.Visibility = Visibility.Collapsed;
+            ClipNameBox.Text = "";
+            ClipNameError.Visibility = Visibility.Collapsed;
+            MainPanel.IsEnabled = true;
+        }
+
+        private void ClipNameBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+        {
+            if (ClipNameError.Visibility == Visibility.Visible && !string.IsNullOrWhiteSpace(ClipNameBox.Text))
+                ClipNameError.Visibility = Visibility.Collapsed;
+        }
+
+        private void SaveClipNameBtn_Click(object sender, RoutedEventArgs e)
+        {
+            ConfirmPendingReverse();
+        }
+
+        private void CancelClipNameBtn_Click(object sender, RoutedEventArgs e)
+        {
+            CancelPendingReverse();
+        }
+
+        private void ConfirmPendingReverse()
+        {
+            var p = _pendingReverse;
+            if (p == null) return;
+
+            string title = (ClipNameBox.Text ?? "").Trim();
+            if (title.Length == 0)
+            {
+                Shake(ClipNameBox);
+                ClipNameError.Visibility = Visibility.Visible;
+                ClipNameBox.Focus();
+                return;
+            }
+
+            _pendingReverse = null;
+            _extractingClip = p;
+            _extracting = true;
+            HideClipNameOverlayVisual();
+            UpdateUi();
+            SetStatus("Saving last " + p.Label + " clip…", StatusKind.Normal);
+            _ = FinishExtractingAsync(p, title);
+        }
+
+        private void CancelPendingReverse()
+        {
+            var p = _pendingReverse;
+            if (p == null) return;
+            _pendingReverse = null;
+            HideClipNameOverlayVisual();
+            try { p.Buffer.ReleaseSnapshot(p.Snapshot); } catch { }
+            UpdateUi();
+            RestoreStateStatus();
+            DisposeRetiredBuffers();
+            if (_closeRequested) TryCloseAfterPending();
+        }
+
+        private async Task FinishExtractingAsync(PendingReverse pending, string title)
+        {
+            string savedPath = null;
+            Exception failure = null;
+
+            try
+            {
+                savedPath = await Task.Run(() =>
+                {
+                    try
+                    {
+                        string outMp4 = Path.Combine(pending.Snapshot.TempDirectory, "clip.mp4");
+                        ClipExporter.ExportToMp4(pending.Snapshot.Files, outMp4);
+                        return ClipSaver.SaveInstant(outMp4, title, ClipSaver.ReverseDirectory);
+                    }
+                    finally
+                    {
+                        try { pending.Buffer.ReleaseSnapshot(pending.Snapshot); } catch { }
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                failure = ex;
+            }
+
+            _extracting = false;
+            _extractingClip = null;
+            DisposeRetiredBuffers();
+
+            if (savedPath != null)
+            {
+                _lastSavedPath = savedPath;
+                if (_state != UiState.Saving)
+                {
+                    SetStatus("Saved: " + Path.GetFileName(savedPath) + " · reverse", StatusKind.Good);
+                    StatusText.ToolTip = savedPath;
+                }
+            }
+            else if (_state != UiState.Saving)
+            {
+                SetStatus("Reverse clip save failed", StatusKind.Error);
+                StatusText.ToolTip = failure != null ? failure.Message : "Unknown error.";
+                if (!_closeRequested)
+                {
+                    MessageBox.Show(this,
+                        "Could not save the reverse clip.\n" + (failure != null ? failure.Message : "Unknown error."),
+                        "quclip", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            }
+
+            UpdateUi();
+            if (_closeRequested) TryCloseAfterPending();
+        }
+
+        private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (_pendingReverse == null) return;
+            if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                CancelPendingReverse();
+            }
+            else if (e.Key == Key.Enter)
+            {
+                e.Handled = true;
+                ConfirmPendingReverse();
+            }
+        }
+
+        private void ClipNameOverlay_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+        }
+
+        private void TryCloseAfterPending()
+        {
+            if (!_closeRequested) return;
+            if (_extracting || _snapshotting || _bufferStarting || _state == UiState.Saving || _state == UiState.Starting) return;
+            _closeRequested = false;
+            Close();
         }
 
         // ---------------------------------------------------------------- save / discard
 
-        private void ShakeTitle()
+        private void Shake(UIElement element)
         {
-            var tt = TitleBox.RenderTransform as TranslateTransform ?? new TranslateTransform();
-            TitleBox.RenderTransform = tt;
+            var tt = element.RenderTransform as TranslateTransform ?? new TranslateTransform();
+            element.RenderTransform = tt;
 
             var anim = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(380) };
             anim.KeyFrames.Add(new EasingDoubleKeyFrame(-7, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(0))));
@@ -431,6 +972,11 @@ namespace Quclip
             anim.KeyFrames.Add(new EasingDoubleKeyFrame(-2, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(280))));
             anim.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(340))));
             tt.BeginAnimation(TranslateTransform.XProperty, anim);
+        }
+
+        private void ShakeTitle()
+        {
+            Shake(TitleBox);
         }
 
         private async void FlashTitleHint()
@@ -451,7 +997,7 @@ namespace Quclip
 
         private async Task TrySaveAsync()
         {
-            if (_state != UiState.Recording) return;
+            if (_state != UiState.Recording || _pendingReverse != null) return;
 
             string title = (TitleBox.Text ?? "").Trim();
             if (title.Length == 0)
@@ -489,7 +1035,7 @@ namespace Quclip
                     try
                     {
                         if (screen != null) await screen.StopAsync();
-                        return ClipSaver.SaveInstant(videoPath, title, ClipSaver.ClipsDirectory);
+                        return ClipSaver.SaveInstant(videoPath, title, ClipSaver.NormalDirectory);
                     }
                     finally
                     {
@@ -502,7 +1048,6 @@ namespace Quclip
                 failure = ex;
             }
 
-            _uiTimer.Stop();
             _watch.Reset();
             _sessionDir = null;
 
@@ -530,11 +1075,12 @@ namespace Quclip
                     (sessionDir != null ? "\n\nThe partial recording is kept in:\n" + sessionDir : ""),
                     "quclip", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
+            if (_closeRequested) TryCloseAfterPending();
         }
 
         private async Task DiscardAsync()
         {
-            if (_state != UiState.Recording) return;
+            if (_state != UiState.Recording || _pendingReverse != null) return;
 
             _hintToken++;
             _state = UiState.Saving;
@@ -555,25 +1101,27 @@ namespace Quclip
                 try { await audioStop; } catch { }
             });
 
-            _uiTimer.Stop();
             _watch.Reset();
             CleanupSessionDir();
 
             _state = UiState.Idle;
             UpdateUi();
             SetStatus("Recording discarded", StatusKind.Normal);
+            if (_closeRequested) TryCloseAfterPending();
         }
 
         // ---------------------------------------------------------------- events
 
         private async void PrimaryBtn_Click(object sender, RoutedEventArgs e)
         {
+            if (_pendingReverse != null) return;
             if (_state == UiState.Idle) await StartRecordingAsync();
             else if (_state == UiState.Recording) await TrySaveAsync();
         }
 
         private async void DiscardBtn_Click(object sender, RoutedEventArgs e)
         {
+            if (_pendingReverse != null) return;
             await DiscardAsync();
         }
 
@@ -581,12 +1129,17 @@ namespace Quclip
         {
             if (e.Key != Key.Enter) return;
             e.Handled = true;
-            if (_state == UiState.Idle) PrimaryBtn_Click(PrimaryBtn, null);
+            if (_pendingReverse != null || _settingsOpen) return;
+            if (_state == UiState.Idle)
+            {
+                if (!_bufferStarting) PrimaryBtn_Click(PrimaryBtn, null);
+            }
             else if (_state == UiState.Recording) _ = TrySaveAsync();
         }
 
         private void Shell_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
+            if (_pendingReverse != null) return;
             if (e.ButtonState == MouseButtonState.Pressed)
             {
                 try { DragMove(); } catch { }
@@ -617,10 +1170,32 @@ namespace Quclip
 
         private void MainWindow_Closing(object sender, CancelEventArgs e)
         {
+            if (_previewMode) return;
+
+            if (_extracting || _snapshotting || _bufferStarting)
+            {
+                e.Cancel = true;
+                _closeRequested = true;
+                if (!_extracting && _pendingReverse != null) CancelPendingReverse();
+                SetStatus("Finishing up before closing…", StatusKind.Normal);
+                return;
+            }
+
+            if (_pendingReverse != null)
+            {
+                var p = _pendingReverse;
+                _pendingReverse = null;
+                HideClipNameOverlayVisual();
+                try { p.Buffer.ReleaseSnapshot(p.Snapshot); } catch { }
+                DisposeRetiredBuffers();
+                UpdateUi();
+            }
+
             if (_state == UiState.Saving || _state == UiState.Starting)
             {
-                // let the pending operation finish; the user can close again right after
                 e.Cancel = true;
+                _closeRequested = true;
+                SetStatus("Finishing up before closing…", StatusKind.Normal);
                 return;
             }
 
@@ -635,8 +1210,17 @@ namespace Quclip
                 }
                 try { _audio?.Dispose(); } catch { }
                 try { _screen?.Dispose(); } catch { }
+                _audio = null;
+                _screen = null;
                 CleanupSessionDir();
             }
+
+            var rolling = _rolling;
+            _rolling = null;
+            if (rolling != null) { try { rolling.Dispose(); } catch { } }
+            foreach (var b in _retiredBuffers) { try { b.Dispose(); } catch { } }
+            _retiredBuffers.Clear();
+            _uiTimer.Stop();
         }
     }
 }

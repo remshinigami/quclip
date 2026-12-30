@@ -2,7 +2,7 @@
 ; Build with: ISCC.exe installer\quclip.iss   (or tools\build-installer.ps1)
 
 #define MyAppName "quclip"
-#define MyAppVersion "1.2.0"
+#define MyAppVersion "1.3.0"
 #define MyAppPublisher "remshinigami"
 #define MyAppURL "https://github.com/remshinigami/quclip"
 #define MyAppExeName "quclip.exe"
@@ -16,10 +16,10 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}/issues
 AppUpdatesURL={#MyAppURL}/releases
-VersionInfoVersion=1.2.0.0
+VersionInfoVersion=1.3.0.0
 VersionInfoTextVersion={#MyAppVersion}
 VersionInfoProductName={#MyAppName}
-VersionInfoProductVersion=1.2.0.0
+VersionInfoProductVersion=1.3.0.0
 VersionInfoDescription=quclip setup
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoCopyright=Copyright (c) 2026 {#MyAppPublisher}
@@ -61,7 +61,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
 WelcomeLabel1=Install quclip
-WelcomeLabel2=quclip is a tiny screen recorder for Windows 10 and 11.%n%nIt captures your full screen together with your microphone and system audio, lets you name the clip, and saves it to Desktop\quclip.clips.%n%nThis wizard will install quclip on your PC and add a shortcut to your desktop.
+WelcomeLabel2=quclip is a tiny screen recorder for Windows 10 and 11.%n%nIt captures your full screen together with your microphone and system audio, lets you name the clip, and saves it to Desktop\quclip.clips\clips. The 2 min / 5 min buttons save the last minutes to Desktop\quclip.clips\reverse.%n%nThis wizard will install quclip on your PC and add a shortcut to your desktop.
 FinishedHeadingLabel=quclip is ready to roll
 FinishedLabel=quclip has been installed on your computer.%n%nClick Finish to launch it and record your first clip.
 

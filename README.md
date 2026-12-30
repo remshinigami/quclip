@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>A tiny, creamy-looking screen recorder for Windows 10 &amp; 11.</b><br>
-  Full screen + microphone + system audio. Name it. Save it. That's it.
+  Full screen + microphone + system audio. Name it. Save it. Clip the last 2 or 5 minutes anytime.
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="quclip UI: idle, settings and recording states" width="100%">
+  <img src="docs/screenshot.png" alt="quclip paper UI: idle, settings, recording and clip naming popup" width="100%">
 </p>
 
 ---
@@ -42,25 +42,45 @@ the .NET Framework 4.8 is already part of Windows.
 |---|---|
 | 1. **Name it** *(optional)* | Type a title, e.g. `ranked clutch 1v1`. |
 | 2. **Pick audio** | Toggle the `Microphone` and `System audio` chips — both on by default. |
-| 3. **Tune quality** | Open the ⚙ gear: **Resolution** `720p` / `1080p`, **Frame rate** `30 fps` / `60 fps`. The choice is remembered in `%APPDATA%\quclip\settings.txt`. |
+| 3. **Tune quality** | Open the gear: **Resolution** `720p` / `1080p`, **Frame rate** `30 fps` / `60 fps`. The choice is remembered in `%APPDATA%\quclip\settings.txt`. |
 | 4. **Record** | Click **Record** (or press Enter). quclip captures the full screen. |
-| 5. **Save** | Click **Save clip** (or press Enter). With a title the finished video lands in `Desktop\quclip.clips\ranked_clutch_1v1.mp4` in a fraction of a second, even for a 3-minute clip. Without a title nothing is saved and the recording keeps going — the title box shakes and tells you why. |
+| 5. **Save** | Click **Save clip** (or press Enter). With a title the finished video lands in `Desktop\quclip.clips\clips\ranked_clutch_1v1.mp4` in a fraction of a second, even for a 3-minute clip. Without a title nothing is saved and the recording keeps going — the title box shakes and tells you why. |
 
 - **Instant saving:** the MP4 is assembled *while* you record, so Save only stops the encoder and moves the finished file — no re-encoding, no copying long recordings.
 - **Discard** with the round trash button next to Save; the temporary files are removed.
 - After saving, **Open folder** shows the clip in Explorer.
-- `Desktop\quclip.clips` is created the first time you save a clip.
 - Spaces and symbols become `_`, everything is lowercase, accents are normalized
   (`Città di Notte!` → `citta_di_notte.mp4`). If the name already exists, `_2`, `_3`, … is appended.
-- quclip is full screen, so the window itself gets recorded too. Minimize it while recording and
-  restore it from the taskbar when you are done.
+- quclip captures the full screen, so the window itself gets recorded too. Minimize it while
+  recording and restore it from the taskbar when you are done.
+
+### Clip the last 2 or 5 minutes
+
+The **2 min** and **5 min** buttons work *always* — before you press Record, while you are recording,
+or while you are just playing a game with quclip open in the background.
+
+- From the moment quclip starts it keeps a **rolling background buffer** of your screen and audio
+  in `%TEMP%\quclip\buf_*`. Nothing is written to your clips folder unless you ask for it.
+- Click **2 min** or **5 min**. quclip freezes the last 2 or 5 minutes *at the moment you click*
+  (so it does not keep growing while you type), then shows a small **Name your clip** popup.
+  Type a name and press **Enter** (or **Save**); press **Esc** (or **Cancel**) to throw the clip away.
+- The clip is saved as a normal, forward-playing MP4 in `Desktop\quclip.clips\reverse\<name>.mp4`.
+  Name collisions get `_2`, `_3`, … as usual.
+- The buffer and any ongoing normal recording keep running the whole time: you can clip several
+  moments in a row, or clip while recording and save the normal clip later.
+- If quclip has only been open for a few seconds, the clip contains all the history buffered so far
+  (for example 15 seconds instead of 2 minutes).
+- Clips are **stream-copied** from the buffered H.264/AAC segments into an MP4, not re-encoded, so a
+  full 5-minute clip is built in just a few seconds.
 
 ### What `720p` / `1080p` means
 
 Resolution is a **maximum height**: quclip keeps your monitor's aspect ratio (16:9, 16:10, 21:9, …)
 and never upscales above the native resolution. On a 1920×1200 screen, `1080p` gives 1728×1080;
 on a 1366×768 laptop, `1080p` stays at 1366×768. `30 fps` / `60 fps` are real capture rates
-(frames are duplicated by the capture API if the display refreshes slower).
+(frames are duplicated by the capture API if the display refreshes slower). Changing resolution or
+frame rate restarts the background buffer with the new settings; toggling Microphone / System audio
+restarts it with the new audio sources.
 
 ## Features
 
@@ -69,21 +89,33 @@ on a 1366×768 laptop, `1080p` stays at 1366×768. `30 fps` / `60 fps` are real 
   mixed live into a single MP4.
 - **Instant saving:** one-pass live muxing — clicking Save finalizes and moves a finished MP4,
   so long clips save in under a second instead of being re-encoded.
+- **Always-on reverse clips:** a rolling ~5.5-minute buffer lets you save the last 2 or 5 minutes
+  at any time, in one click plus a name.
+- **Organized folders:** normal clips go to `Desktop\quclip.clips\clips`, retroactive 2/5 min clips
+  go to `Desktop\quclip.clips\reverse`.
 - **Quality in one click:** 720p / 1080p and 30 / 60 fps, persisted between sessions.
 - **Title-first saving:** the clip filename comes from your title; a missing title
   never loses your recording.
 - **Hardware-friendly capture:** ffmpeg `ddagrab` (Desktop Duplication) with automatic fallback
   to `gdigrab`, H.264 `libx264` ultrafast CRF 20, keyframe every 2 seconds, AAC 160 kbps.
-- **Creamy clay UI:** GitHub blue-grey palette, puffy clay controls and a cat logo — of course.
+- **Cream paper UI:** gray ink on a cream paper texture — an opaque rectangular window with no
+  transparency and no shadow behind it — plus a cat logo, of course.
 
 ## Files quclip uses
 
 | Path | What |
 |---|---|
 | `%LOCALAPPDATA%\Programs\quclip\` | Installed app (`quclip.exe`, `ffmpeg.exe`, NAudio DLLs) |
-| `Desktop\quclip.clips\*.mp4` | Your saved clips |
+| `Desktop\quclip.clips\clips\*.mp4` | Normal clips saved with **Record → Save clip** |
+| `Desktop\quclip.clips\reverse\*.mp4` | Retroactive clips saved with **2 min** / **5 min** |
 | `%APPDATA%\quclip\settings.txt` | Saved `height=` and `fps=` |
 | `%TEMP%\quclip\rec_*` | Temporary MP4 while recording, cleaned on save/discard/startup |
+| `%TEMP%\quclip\buf_*` | Rolling background buffer segments (2 s MPEG-TS chunks, last ~5.5 min), removed on exit/startup |
+| `%TEMP%\quclip\snap_*` | Short-lived snapshot while a reverse clip is being exported |
+
+Clips saved by older versions directly in `Desktop\quclip.clips\` stay where they are; new clips go
+into the `clips` or `reverse` subfolder. Both folders are created the first time a clip is saved in
+them.
 
 ## Build from source
 
@@ -103,7 +135,7 @@ powershell -ExecutionPolicy Bypass -File tools\build-installer.ps1
 powershell -ExecutionPolicy Bypass -File tools\make-assets.ps1
 powershell -ExecutionPolicy Bypass -File tools\make-installer-assets.ps1
 
-# Dev helper: render the UI states to PNG without recording
+# Dev helper: render the UI states (idle, settings, recording, clipname) to PNG without recording
 dist\quclip\quclip.exe --render C:\temp\quclip-preview
 ```
 
@@ -115,17 +147,23 @@ attaches `quclip-setup.exe` to the release.
 ```
 Quclip.csproj              WPF app, net48, AnyCPU
 App.xaml / App.xaml.cs     startup, error dialog, --render dev helper
-MainWindow.xaml / .cs      clay UI, recording flow, settings panel
+MainWindow.xaml / .cs      paper/gray UI, recording flow, settings panel, rolling buffer state,
+                           reverse clip naming popup
 assets/
   cat_original.png         original cat artwork
   cat_logo.png             cropped transparent 256×256 cat logo used in the UI
+  paper_tile.png           seamless 256×256 cream paper texture tiled behind the window
 quclip.ico                 transparent cat app icon (multi-size)
 Recording/
   Ffmpeg.cs                ffmpeg lookup + process helpers
-  ScreenRecorder.cs        ddagrab / gdigrab capture, live H.264 + AAC mux into MP4
+  ScreenRecorder.cs        ddagrab / gdigrab capture: direct MP4 for normal recording, or
+                           2-second MPEG-TS segment mode for the rolling buffer
   AudioRecorder.cs         WASAPI loopback + microphone mixed live to 48 kHz PCM over a pipe
+  RollingBuffer.cs         always-on segmented capture, ~5.5 min retention, pinned snapshots
+  ClipSnapshot.cs          frozen list of TS segments for one 2/5 min clip request
+  ClipExporter.cs          streams TS segments into ffmpeg stdin -> MP4 (stream copy, no re-encode)
   RecordingOptions.cs      720p/1080p, 30/60 fps persisted in %APPDATA%\quclip
-  ClipSaver.cs             title slug, Desktop\quclip.clips, instant move of the finished MP4
+  ClipSaver.cs             title slug, clips/reverse folders, instant move of the finished MP4
 installer/
   quclip.iss               Inno Setup script (per-user install, shortcuts, uninstaller)
   wizard-side.png          setup artwork
@@ -138,21 +176,41 @@ tools/
 docs/screenshot.png        README hero image
 ```
 
-## How the MP4 is made
+## How the MP4s are made
+
+**Normal clips (Record → Save)**
 
 - **One live pass:** while you record, a single ffmpeg process captures the screen and writes
   the actual MP4 being saved — there is no second encoding or remux step.
 - **Video:** ffmpeg captures `ddagrab=output_idx=0:framerate=<fps>` (fallback `gdigrab`),
-  scales with `scale=-2:'min(ih,<height>)':flags=bicubic`, encodes H.264 `libx264` ultrafast CRF 20.
+  scales with `scale=-2:'min(ih,<height>)':flags=bicubic`, encodes H.264 `libx264` ultrafast CRF 20,
+  keyframe every 2 seconds.
 - **Audio:** NAudio captures system loopback and the default microphone, mixes them in real time
   to 48 kHz stereo float PCM and streams the samples to ffmpeg through a named pipe, aligned with
   video frame 0. ffmpeg encodes AAC 160 kbps (silence is fed when a source has no data, e.g. muted output).
 - **Save:** quclip closes the audio pipe, asks ffmpeg to stop (`q`), and waits a few hundred
   milliseconds for the MP4 index to be written. Freshly finalized, the file is simply moved into
-  `Desktop\quclip.clips` with its title-derived name; the title lives in the filename only.
+  `Desktop\quclip.clips\clips` with its title-derived name; the title lives in the filename only.
 - **Container:** plain MP4 (index at the end) with full duration metadata, seekable and compatible
   with Explorer, browsers and players. If capture is interrupted (for example a display or driver
   error), the MP4 cannot be finalized: quclip tells you so instead of saving a broken file.
+
+**Reverse clips (2 min / 5 min)**
+
+- **Always-on segmented capture:** a second ffmpeg process captures the screen with the same
+  scaling/encoding settings (and its own audio capture) into the same directory as 2-second
+  MPEG-TS segments named `seg_00000.ts`, `seg_00001.ts`, …, recording start/end times in
+  `segments.csv`. Segments older than ~5.5 minutes are deleted, so the temp folder stays bounded.
+- **Snapshot:** clicking 2 min / 5 min selects the newest segments covering the requested time
+  (or everything buffered so far) and pins them so cleanup cannot delete them. The segment
+  currently being written is copied up to the last complete video frame, so the clip ends at the
+  click and never contains a truncated frame. The capture keeps running uninterrupted.
+- **Export:** the selected TS files are piped into a fresh ffmpeg process via stdin
+  (`-f mpegts -i pipe:0 -c copy -f mp4`), which muxes them into a plain MP4 without re-encoding,
+  normalizing timestamps. The finished MP4 is moved into `Desktop\quclip.clips\reverse`; the
+  snapshot's pinned segments are released and its temp folder removed.
+- **Cleanup:** the buffer temp folder is removed when quclip exits; leftover `quclip\*` temp
+  folders from a previous crash are cleaned on the next start.
 
 ## Credits & license
 

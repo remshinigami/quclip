@@ -7,6 +7,7 @@ namespace Quclip.Recording
 {
     public static class ClipSaver
     {
+        /// <summary>Base folder: Desktop\quclip.clips.</summary>
         public static string ClipsDirectory
         {
             get
@@ -16,6 +17,18 @@ namespace Quclip.Recording
                     desktop = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Desktop");
                 return Path.Combine(desktop, "quclip.clips");
             }
+        }
+
+        /// <summary>Normal recordings: Desktop\quclip.clips\clips.</summary>
+        public static string NormalDirectory
+        {
+            get { return Path.Combine(ClipsDirectory, "clips"); }
+        }
+
+        /// <summary>Instant replay clips (last 2 / 5 minutes): Desktop\quclip.clips\reverse.</summary>
+        public static string ReverseDirectory
+        {
+            get { return Path.Combine(ClipsDirectory, "reverse"); }
         }
 
         /// <summary>"my cool clip!" -> "my_cool_clip"</summary>
