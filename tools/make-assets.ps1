@@ -1,6 +1,6 @@
 # Builds the app assets from the source cat image:
 #   assets\cat_logo.png  -> transparent, square, 256x256, used inside the UI
-#   quclip.ico           -> transparent multi-size application icon (cat only, no background)
+#   quclip.ico           -> multi-size creamy rounded-tile icon with the cat
 param(
     [string]$Source = ""
 )
@@ -68,7 +68,18 @@ $logo.Save($logoPath, [System.Drawing.Imaging.ImageFormat]::Png)
 $logo.Dispose()
 Write-Output "logo: $logoPath"
 
-# --- 3. application icon: cat only on transparent background, no tile
+# --- 3. application icon: cat on a creamy rounded paper tile
+function Get-RoundedPath([float]$x, [float]$y, [float]$w, [float]$h, [float]$r) {
+    $p = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $d = 2 * $r
+    $p.AddArc($x, $y, $d, $d, 180, 90)
+    $p.AddArc($x + $w - $d, $y, $d, $d, 270, 90)
+    $p.AddArc($x + $w - $d, $y + $h - $d, $d, $d, 0, 90)
+    $p.AddArc($x, $y + $h - $d, $d, $d, 90, 90)
+    $p.CloseFigure()
+    return $p
+}
+
 $iconSizes = 16, 24, 32, 48, 64, 128, 256
 $frames = @()
 foreach ($s in $iconSizes) {
@@ -76,8 +87,27 @@ foreach ($s in $iconSizes) {
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     Set-HqGraphics $g
     $g.Clear([System.Drawing.Color]::Transparent)
-    $fill = [float]($s * 0.96)
-    $off = [float](($s - $fill) / 2)
+
+    $border = [float][Math]::Max(1.0, $s * 0.038)
+    $inset = [float]($border / 2.0)
+    $tile = [float]($s - $border)
+    $radius = [float]($s * 0.23)
+    $tilePath = Get-RoundedPath $inset $inset $tile $tile $radius
+    $tileRect = New-Object System.Drawing.RectangleF(0, 0, $s, $s)
+    $tileBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
+        $tileRect,
+        [System.Drawing.ColorTranslator]::FromHtml("#FBF7EE"),
+        [System.Drawing.ColorTranslator]::FromHtml("#E9DFCC"),
+        [System.Drawing.Drawing2D.LinearGradientMode]::Vertical)
+    $g.FillPath($tileBrush, $tilePath)
+    $tileBrush.Dispose()
+    $edgePen = New-Object System.Drawing.Pen([System.Drawing.ColorTranslator]::FromHtml("#8B8477"), [float]$border)
+    $g.DrawPath($edgePen, $tilePath)
+    $edgePen.Dispose()
+    $tilePath.Dispose()
+
+    $fill = [float]($s * 0.74)
+    $off = [float](($s - $fill) / 2.0)
     Draw-CatScaled $g $off $off $fill $fill
     $g.Dispose()
     $ms = New-Object System.IO.MemoryStream

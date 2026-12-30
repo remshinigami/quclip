@@ -4,8 +4,8 @@
         Title="quclip"
         Width="456" Height="340"
         WindowStyle="None"
-        AllowsTransparency="False"
-        Background="#F3EDDF"
+        AllowsTransparency="True"
+        Background="Transparent"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen"
         ShowInTaskbar="True"
@@ -347,9 +347,9 @@
 
     </Window.Resources>
 
-    <!-- Opaque rectangular paper window: no transparency, no shadow behind it. -->
+    <!-- Rounded cream paper window: transparent outside the corners, no shadow behind it. -->
     <Border x:Name="Shell" Background="{StaticResource PaperBrush}" BorderBrush="#8B8477" BorderThickness="1"
-            MouseLeftButtonDown="Shell_MouseLeftButtonDown">
+            CornerRadius="14" MouseLeftButtonDown="Shell_MouseLeftButtonDown">
         <Grid>
             <Grid x:Name="MainPanel" Margin="24,12,24,16">
                 <Grid.RowDefinitions>
@@ -549,8 +549,8 @@
             </Grid>
 
             <!-- Name popup for the last 2 / 5 minutes -->
-            <Grid x:Name="ClipNameOverlay" Visibility="Collapsed" Background="#C9E4DCC9"
-                  MouseLeftButtonDown="ClipNameOverlay_MouseLeftButtonDown">
+            <Border x:Name="ClipNameOverlay" Visibility="Collapsed" Background="#C9E4DCC9"
+                    CornerRadius="13" MouseLeftButtonDown="ClipNameOverlay_MouseLeftButtonDown">
                 <Border Width="360" HorizontalAlignment="Center" VerticalAlignment="Center"
                         Background="{StaticResource PaperBrush}" BorderBrush="#6F695F" BorderThickness="1.5"
                         CornerRadius="6" Padding="20,17,20,16">
@@ -597,7 +597,7 @@
                         </Grid>
                     </StackPanel>
                 </Border>
-            </Grid>
+            </Border>
         </Grid>
     </Border>
 </Window>

@@ -1,23 +1,21 @@
 <p align="center">
-  <img src="assets/cat_logo.png" width="132" alt="quclip cat logo">
+  <img src="docs/banner.png" alt="quclip - a tiny, creamy screen recorder for Windows 10 & 11" width="100%">
 </p>
 
-<h1 align="center">quclip</h1>
-
 <p align="center">
-  <b>A tiny, creamy-looking screen recorder for Windows 10 &amp; 11.</b><br>
+  <b>A tiny, creamy paper-styled screen recorder for Windows 10 &amp; 11.</b><br>
   Full screen + microphone + system audio. Name it. Save it. Clip the last 2 or 5 minutes anytime.
 </p>
 
 <p align="center">
-  <a href="https://github.com/remshinigami/quclip/releases/latest/download/quclip-setup.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-quclip--setup.exe-58A6FF?style=for-the-badge&logo=windows11&logoColor=white"></a>
-  <img alt="Windows 10 1903+ / 11" src="https://img.shields.io/badge/Windows-10%201903%2B%20%7C%2011-3FB950?style=for-the-badge&logo=windows&logoColor=white">
-  <img alt=".NET Framework 4.8" src="https://img.shields.io/badge/.NET%20Framework-4.8-8B949E?style=for-the-badge">
-  <img alt="MIT license" src="https://img.shields.io/badge/License-MIT-8B949E?style=for-the-badge">
+  <a href="https://github.com/remshinigami/quclip/releases/latest/download/quclip-setup.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-quclip--setup.exe-2F2C27?style=for-the-badge&amp;labelColor=F3EDDF&amp;logo=windows11&amp;logoColor=F7F1E5"></a>
+  <img alt="Windows 10 1903+ / 11" src="https://img.shields.io/badge/Windows-10%201903%2B%20%7C%2011-7A746A?style=for-the-badge&amp;labelColor=F3EDDF&amp;logo=windows&amp;logoColor=F7F1E5">
+  <img alt=".NET Framework 4.8" src="https://img.shields.io/badge/.NET%20Framework-4.8-4A463F?style=for-the-badge&amp;labelColor=F3EDDF">
+  <img alt="MIT license" src="https://img.shields.io/badge/License-MIT-8B8477?style=for-the-badge&amp;labelColor=F3EDDF">
 </p>
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="quclip paper UI: idle, settings, recording and clip naming popup" width="100%">
+  <img src="docs/screenshot.png" alt="quclip rounded cream paper UI: idle, settings, recording and clip naming popup" width="100%">
 </p>
 
 ---
@@ -28,6 +26,10 @@
 2. Run it. No admin rights needed: quclip installs per-user in `%LOCALAPPDATA%\Programs\quclip`.
 3. It creates a **Desktop shortcut** and a Start Menu entry, and can optionally launch at sign-in.
    You can pick the shortcuts on the setup's task page.
+
+<p align="center">
+  <img src="docs/installer.png" alt="quclip creamy paper installer wizard" width="72%">
+</p>
 
 > The installer is not code-signed yet, so Windows SmartScreen may show a warning the first time:
 > click **More info → Run anyway**. You can also grab the portable `quclip` folder and run `quclip.exe`
@@ -98,8 +100,9 @@ restarts it with the new audio sources.
   never loses your recording.
 - **Hardware-friendly capture:** ffmpeg `ddagrab` (Desktop Duplication) with automatic fallback
   to `gdigrab`, H.264 `libx264` ultrafast CRF 20, keyframe every 2 seconds, AAC 160 kbps.
-- **Cream paper UI:** gray ink on a cream paper texture — an opaque rectangular window with no
-  transparency and no shadow behind it — plus a cat logo, of course.
+- **Cream paper UI:** gray ink on a tiled cream paper texture — a rounded window with no
+  shadow behind it — plus a cat logo, of course.
+- **Cream paper installer:** matching paper wizard artwork, page texture and rounded app icon.
 
 ## Files quclip uses
 
@@ -131,9 +134,10 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1 -FfmpegPath C:\path\to\
 # 2. Build the installer -> dist\quclip-setup.exe (Inno Setup 7 required)
 powershell -ExecutionPolicy Bypass -File tools\build-installer.ps1
 
-# Optional: regenerate the cat logo / app icon / installer artwork
+# Optional: regenerate the cat logo / app icon / installer artwork / README images
 powershell -ExecutionPolicy Bypass -File tools\make-assets.ps1
 powershell -ExecutionPolicy Bypass -File tools\make-installer-assets.ps1
+powershell -ExecutionPolicy Bypass -File tools\make-brand-assets.ps1
 
 # Dev helper: render the UI states (idle, settings, recording, clipname) to PNG without recording
 dist\quclip\quclip.exe --render C:\temp\quclip-preview
@@ -153,7 +157,7 @@ assets/
   cat_original.png         original cat artwork
   cat_logo.png             cropped transparent 256×256 cat logo used in the UI
   paper_tile.png           seamless 256×256 cream paper texture tiled behind the window
-quclip.ico                 transparent cat app icon (multi-size)
+quclip.ico                 rounded cream tile app icon with the cat (multi-size)
 Recording/
   Ffmpeg.cs                ffmpeg lookup + process helpers
   ScreenRecorder.cs        ddagrab / gdigrab capture: direct MP4 for normal recording, or
@@ -166,14 +170,20 @@ Recording/
   ClipSaver.cs             title slug, clips/reverse folders, instant move of the finished MP4
 installer/
   quclip.iss               Inno Setup script (per-user install, shortcuts, uninstaller)
-  wizard-side.png          setup artwork
-  wizard-small.png         setup cat tile
+  wizard-side.png          cream paper setup panel with cat + wordmark
+  wizard-small.png         rounded cream setup tile with cat
+  wizard-back.png          tiled cream paper setup page background
 tools/
   build.ps1                build + assemble dist\quclip
   build-installer.ps1      compile installer\quclip.iss -> dist\quclip-setup.exe
-  make-assets.ps1          rebuild logo + .ico from the cat source
-  make-installer-assets.ps1 rebuild setup artwork
-docs/screenshot.png        README hero image
+  make-assets.ps1          rebuild logo + rounded cream .ico from the cat source
+  make-installer-assets.ps1 rebuild setup artwork and paper background
+  make-brand-assets.ps1    rebuild README banner and GitHub social preview
+docs/
+  screenshot.png           README app screenshot (rounded paper UI states)
+  banner.png               README creamy hero banner
+  social-preview.png       GitHub social preview card
+  installer.png            installer wizard preview
 ```
 
 ## How the MP4s are made
