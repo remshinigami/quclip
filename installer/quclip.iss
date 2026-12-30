@@ -1,0 +1,90 @@
+; Inno Setup script for quclip
+; Build with: ISCC.exe installer\quclip.iss   (or tools\build-installer.ps1)
+
+#define MyAppName "quclip"
+#define MyAppVersion "1.1.0"
+#define MyAppPublisher "remshinigami"
+#define MyAppURL "https://github.com/remshinigami/quclip"
+#define MyAppExeName "quclip.exe"
+
+[Setup]
+AppId={{B4A3F0D2-7C5E-4E0B-9D4A-2F6D8C1E7A93}
+AppName={#MyAppName}
+AppVersion={#MyAppVersion}
+AppVerName={#MyAppName} {#MyAppVersion}
+AppPublisher={#MyAppPublisher}
+AppPublisherURL={#MyAppURL}
+AppSupportURL={#MyAppURL}/issues
+AppUpdatesURL={#MyAppURL}/releases
+VersionInfoVersion=1.1.0.0
+VersionInfoTextVersion={#MyAppVersion}
+VersionInfoProductName={#MyAppName}
+VersionInfoProductVersion=1.1.0.0
+VersionInfoDescription=quclip setup
+VersionInfoCompany={#MyAppPublisher}
+VersionInfoCopyright=Copyright (c) 2026 {#MyAppPublisher}
+
+; Per-user install: no admin prompt, installs into %LOCALAPPDATA%\Programs\quclip
+PrivilegesRequired=lowest
+DefaultDirName={autopf}\{#MyAppName}
+DefaultGroupName={#MyAppName}
+DisableProgramGroupPage=yes
+AllowNoIcons=yes
+UninstallDisplayIcon={app}\{#MyAppExeName}
+UninstallDisplayName={#MyAppName}
+
+; Windows 10 1903+ (needed by the screen capture) on x64 / Windows 11 on Arm
+MinVersion=10.0.18362
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+
+; Look & feel: dark blue-slate wizard with the cat artwork
+WizardStyle=modern dark polar includetitlebar
+WizardImageFile=wizard-side.png
+WizardImageBackColor=#1D2838
+WizardSmallImageFile=wizard-small.png
+WizardSmallImageBackColor=none
+WizardImageStretch=yes
+SetupIconFile=..\quclip.ico
+
+; Output + compression
+OutputDir=..\dist
+OutputBaseFilename=quclip-setup
+Compression=lzma2/max
+SolidCompression=yes
+InternalCompressLevel=max
+CloseApplications=yes
+RestartApplications=no
+
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Messages]
+WelcomeLabel1=Install quclip
+WelcomeLabel2=quclip is a tiny screen recorder for Windows 10 and 11.%n%nIt captures your full screen together with your microphone and system audio, lets you name the clip, and saves it to Desktop\quclip.clips.%n%nThis wizard will install quclip on your PC and add a shortcut to your desktop.
+FinishedHeadingLabel=quclip is ready to roll
+FinishedLabel=quclip has been installed on your computer.%n%nClick Finish to launch it and record your first clip.
+
+[CustomMessages]
+CreateDesktopIcon=Create a &desktop shortcut
+StartupIcon=Start quclip automatically when I sign in
+AdditionalIcons=Shortcuts:
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+Name: "startupicon"; Description: "{cm:StartupIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[Files]
+Source: "..\dist\quclip\quclip.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\quclip\quclip.exe.config"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\quclip\NAudio.Core.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\quclip\NAudio.Wasapi.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\quclip\ffmpeg.exe"; DestDir: "{app}"; Flags: ignoreversion
+
+[Icons]
+Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{userstartup}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Tasks: startupicon
+
+[Run]
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
