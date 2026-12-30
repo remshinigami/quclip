@@ -44,8 +44,9 @@ the .NET Framework 4.8 is already part of Windows.
 | 2. **Pick audio** | Toggle the `Microphone` and `System audio` chips — both on by default. |
 | 3. **Tune quality** | Open the ⚙ gear: **Resolution** `720p` / `1080p`, **Frame rate** `30 fps` / `60 fps`. The choice is remembered in `%APPDATA%\quclip\settings.txt`. |
 | 4. **Record** | Click **Record** (or press Enter). quclip captures the full screen. |
-| 5. **Save** | Click **Save clip**. With a title the video lands in `Desktop\quclip.clips\ranked_clutch_1v1.mp4`. Without a title nothing is saved and the recording keeps going — the title box shakes and tells you why. |
+| 5. **Save** | Click **Save clip** (or press Enter). With a title the finished video lands in `Desktop\quclip.clips\ranked_clutch_1v1.mp4` in a fraction of a second, even for a 3-minute clip. Without a title nothing is saved and the recording keeps going — the title box shakes and tells you why. |
 
+- **Instant saving:** the MP4 is assembled *while* you record, so Save only stops the encoder and moves the finished file — no re-encoding, no copying long recordings.
 - **Discard** with the round trash button next to Save; the temporary files are removed.
 - After saving, **Open folder** shows the clip in Explorer.
 - `Desktop\quclip.clips` is created the first time you save a clip.
@@ -65,12 +66,14 @@ on a 1366×768 laptop, `1080p` stays at 1366×768. `30 fps` / `60 fps` are real 
 
 - **Lightweight:** native WPF app on .NET Framework 4.8, no runtime to install, no Electron.
 - **Screen + audio:** full screen, default microphone and system audio (WASAPI loopback),
-  mixed and level-aligned into a single MP4.
+  mixed live into a single MP4.
+- **Instant saving:** one-pass live muxing — clicking Save finalizes and moves a finished MP4,
+  so long clips save in under a second instead of being re-encoded.
 - **Quality in one click:** 720p / 1080p and 30 / 60 fps, persisted between sessions.
-- **Title-first saving:** filename and MP4 `title` metadata come from your title; a missing title
+- **Title-first saving:** the clip filename comes from your title; a missing title
   never loses your recording.
 - **Hardware-friendly capture:** ffmpeg `ddagrab` (Desktop Duplication) with automatic fallback
-  to `gdigrab`, H.264 `libx264` ultrafast CRF 20, keyframe every 2 seconds.
+  to `gdigrab`, H.264 `libx264` ultrafast CRF 20, keyframe every 2 seconds, AAC 160 kbps.
 - **Creamy clay UI:** GitHub blue-grey palette, puffy clay controls and a cat logo — of course.
 
 ## Files quclip uses
@@ -80,7 +83,7 @@ on a 1366×768 laptop, `1080p` stays at 1366×768. `30 fps` / `60 fps` are real 
 | `%LOCALAPPDATA%\Programs\quclip\` | Installed app (`quclip.exe`, `ffmpeg.exe`, NAudio DLLs) |
 | `Desktop\quclip.clips\*.mp4` | Your saved clips |
 | `%APPDATA%\quclip\settings.txt` | Saved `height=` and `fps=` |
-| `%TEMP%\quclip\rec_*` | Temporary recording files, cleaned on save/discard/startup |
+| `%TEMP%\quclip\rec_*` | Temporary MP4 while recording, cleaned on save/discard/startup |
 
 ## Build from source
 
@@ -119,10 +122,10 @@ assets/
 quclip.ico                 transparent cat app icon (multi-size)
 Recording/
   Ffmpeg.cs                ffmpeg lookup + process helpers
-  ScreenRecorder.cs        ddagrab / gdigrab capture with scale + fps options
-  AudioRecorder.cs         WASAPI loopback + microphone capture to aligned WAVs
+  ScreenRecorder.cs        ddagrab / gdigrab capture, live H.264 + AAC mux into MP4
+  AudioRecorder.cs         WASAPI loopback + microphone mixed live to 48 kHz PCM over a pipe
   RecordingOptions.cs      720p/1080p, 30/60 fps persisted in %APPDATA%\quclip
-  ClipSaver.cs             title slug, Desktop\quclip.clips, final MP4 mux
+  ClipSaver.cs             title slug, Desktop\quclip.clips, instant move of the finished MP4
 installer/
   quclip.iss               Inno Setup script (per-user install, shortcuts, uninstaller)
   wizard-side.png          setup artwork
@@ -137,13 +140,19 @@ docs/screenshot.png        README hero image
 
 ## How the MP4 is made
 
+- **One live pass:** while you record, a single ffmpeg process captures the screen and writes
+  the actual MP4 being saved — there is no second encoding or remux step.
 - **Video:** ffmpeg captures `ddagrab=output_idx=0:framerate=<fps>` (fallback `gdigrab`),
-  scales with `scale=-2:'min(ih,<height>)':flags=bicubic`, encodes H.264 ultrafast CRF 20
-  into a temporary Matroska file.
-- **Audio:** NAudio records system loopback and default microphone into separate WAVs, padding
-  silence so both stay real-time aligned with the video. On save, ffmpeg mixes them to 48 kHz
-  stereo AAC 160 kbps with a limiter (`alimiter`), aligned via `-itsoffset`.
-- **Container:** MP4 with `-movflags +faststart`, original title in the `title` tag, `-shortest`.
+  scales with `scale=-2:'min(ih,<height>)':flags=bicubic`, encodes H.264 `libx264` ultrafast CRF 20.
+- **Audio:** NAudio captures system loopback and the default microphone, mixes them in real time
+  to 48 kHz stereo float PCM and streams the samples to ffmpeg through a named pipe, aligned with
+  video frame 0. ffmpeg encodes AAC 160 kbps (silence is fed when a source has no data, e.g. muted output).
+- **Save:** quclip closes the audio pipe, asks ffmpeg to stop (`q`), and waits a few hundred
+  milliseconds for the MP4 index to be written. Freshly finalized, the file is simply moved into
+  `Desktop\quclip.clips` with its title-derived name; the title lives in the filename only.
+- **Container:** plain MP4 (index at the end) with full duration metadata, seekable and compatible
+  with Explorer, browsers and players. If capture is interrupted (for example a display or driver
+  error), the MP4 cannot be finalized: quclip tells you so instead of saving a broken file.
 
 ## Credits & license
 

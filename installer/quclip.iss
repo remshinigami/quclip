@@ -2,7 +2,7 @@
 ; Build with: ISCC.exe installer\quclip.iss   (or tools\build-installer.ps1)
 
 #define MyAppName "quclip"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "1.2.0"
 #define MyAppPublisher "remshinigami"
 #define MyAppURL "https://github.com/remshinigami/quclip"
 #define MyAppExeName "quclip.exe"
@@ -16,10 +16,10 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}/issues
 AppUpdatesURL={#MyAppURL}/releases
-VersionInfoVersion=1.1.0.0
+VersionInfoVersion=1.2.0.0
 VersionInfoTextVersion={#MyAppVersion}
 VersionInfoProductName={#MyAppName}
-VersionInfoProductVersion=1.1.0.0
+VersionInfoProductVersion=1.2.0.0
 VersionInfoDescription=quclip setup
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoCopyright=Copyright (c) 2026 {#MyAppPublisher}

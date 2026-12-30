@@ -1,10 +1,7 @@
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
 
 namespace Quclip.Recording
 {
@@ -66,28 +63,70 @@ namespace Quclip.Recording
             return result;
         }
 
-        private static bool IsUsableWav(string path)
+        /// <summary>
+        /// True when the file is a complete MP4: a top-level 'moov' box is present and fully written.
+        /// The live MP4 has mdat first and moov last, so an interrupted recording fails this check.
+        /// </summary>
+        public static bool IsFinalizedMp4(string path)
         {
-            try { return !string.IsNullOrEmpty(path) && File.Exists(path) && new FileInfo(path).Length > 44; }
-            catch { return false; }
+            try
+            {
+                using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                {
+                    long length = fs.Length;
+                    long pos = 0;
+                    var header = new byte[16];
+                    for (int guard = 0; guard < 64 && pos + 8 <= length; guard++)
+                    {
+                        fs.Position = pos;
+                        if (!ReadExactly(fs, header, 0, 8)) return false;
+
+                        long size = ((long)header[0] << 24) | ((long)header[1] << 16) | ((long)header[2] << 8) | header[3];
+                        string type = Encoding.ASCII.GetString(header, 4, 4);
+                        long headerSize = 8;
+
+                        if (size == 1)
+                        {
+                            if (!ReadExactly(fs, header, 8, 8)) return false;
+                            size = 0;
+                            for (int i = 8; i < 16; i++) size = (size << 8) | header[i];
+                            headerSize = 16;
+                        }
+
+                        if (size == 0 || size < headerSize || pos + size > length) return false;
+                        if (type == "moov") return true;
+                        pos += size;
+                    }
+                }
+            }
+            catch { }
+            return false;
         }
 
-        private static string SanitizeMeta(string title)
+        private static bool ReadExactly(Stream stream, byte[] buffer, int offset, int count)
         {
-            var clean = new string((title ?? "").Where(c => !char.IsControl(c)).ToArray()).Trim();
-            return clean.Replace("\"", "'");
+            int total = 0;
+            while (total < count)
+            {
+                int n = stream.Read(buffer, offset + total, count - total);
+                if (n <= 0) return false;
+                total += n;
+            }
+            return true;
         }
 
         /// <summary>
-        /// Muxes the temp video + recorded audio into the final mp4 inside the clips folder.
+        /// Gives the finished recording its final name inside the clips folder.
+        /// The MP4 is already complete, so this only moves the file (instant on the same volume).
         /// Returns the full path of the saved clip.
         /// </summary>
-        public static async Task<string> SaveAsync(
-            string videoPath, string systemWav, string micWav, string title,
-            DateTime? videoStartedAt, DateTime? audioStartedAt, string clipsDirectory)
+        public static string SaveInstant(string recordedPath, string title, string clipsDirectory)
         {
-            if (!File.Exists(videoPath) || new FileInfo(videoPath).Length == 0)
-                throw new InvalidOperationException("The video was not recorded correctly.");
+            if (string.IsNullOrEmpty(recordedPath) || !File.Exists(recordedPath) || new FileInfo(recordedPath).Length == 0)
+                throw new InvalidOperationException("The recording was not created correctly.");
+
+            if (!IsFinalizedMp4(recordedPath))
+                throw new InvalidOperationException("The recording could not be finalized.");
 
             string slug = Slugify(title);
             if (slug.Length == 0) slug = "clip";
@@ -98,58 +137,15 @@ namespace Quclip.Recording
             for (int i = 2; File.Exists(outputPath); i++)
                 outputPath = Path.Combine(clipsDirectory, slug + "_" + i + ".mp4");
 
-            var audios = new List<string>();
-            if (IsUsableWav(systemWav)) audios.Add(systemWav);
-            if (IsUsableWav(micWav)) audios.Add(micWav);
-
-            double offset = 0;
-            if (audios.Count > 0 && videoStartedAt.HasValue && audioStartedAt.HasValue)
+            try
             {
-                double d = (audioStartedAt.Value - videoStartedAt.Value).TotalSeconds;
-                if (d > 0.02) offset = Math.Min(d, 3.0);
+                File.Move(recordedPath, outputPath);
             }
-            string offsetArg = offset > 0
-                ? "-itsoffset " + offset.ToString("0.000", CultureInfo.InvariantCulture) + " "
-                : "";
-
-            var sb = new StringBuilder();
-            sb.Append("-hide_banner -loglevel error -y -nostats ");
-            sb.Append("-i ").Append(Ffmpeg.Quote(videoPath)).Append(" ");
-
-            if (audios.Count == 2)
+            catch (IOException)
             {
-                sb.Append(offsetArg).Append("-i ").Append(Ffmpeg.Quote(audios[0])).Append(" ");
-                sb.Append(offsetArg).Append("-i ").Append(Ffmpeg.Quote(audios[1])).Append(" ");
-                sb.Append("-filter_complex \"");
-                sb.Append("[1:a]aformat=sample_rates=48000:channel_layouts=stereo[s];");
-                sb.Append("[2:a]aformat=sample_rates=48000:channel_layouts=stereo[m];");
-                sb.Append("[s][m]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95:level=disabled[a]");
-                sb.Append("\" ");
-                sb.Append("-map 0:v:0 -map \"[a]\" ");
-                sb.Append("-c:v copy -c:a aac -b:a 160k -ar 48000 -shortest ");
-            }
-            else if (audios.Count == 1)
-            {
-                sb.Append(offsetArg).Append("-i ").Append(Ffmpeg.Quote(audios[0])).Append(" ");
-                sb.Append("-map 0:v:0 -map 1:a:0 ");
-                sb.Append("-c:v copy -c:a aac -b:a 160k -ar 48000 -shortest ");
-            }
-            else
-            {
-                sb.Append("-map 0:v:0 -c:v copy -an ");
-            }
-
-            sb.Append("-metadata title=").Append(Ffmpeg.Quote(SanitizeMeta(title))).Append(" ");
-            sb.Append("-movflags +faststart -f mp4 ").Append(Ffmpeg.Quote(outputPath));
-
-            var (exitCode, stderr) = await Ffmpeg.RunAsync(sb.ToString(), 300000);
-
-            if (exitCode != 0 || !File.Exists(outputPath) || new FileInfo(outputPath).Length == 0)
-            {
-                var lines = (stderr ?? "").Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-                string detail = lines.Length > 0 ? lines[lines.Length - 1] : ("exit code " + exitCode);
-                try { if (File.Exists(outputPath)) File.Delete(outputPath); } catch { }
-                throw new InvalidOperationException("Save failed: " + detail);
+                // Different volume: File.Move cannot cross volumes, fall back to copy + delete.
+                File.Copy(recordedPath, outputPath, false);
+                try { File.Delete(recordedPath); } catch { }
             }
 
             return outputPath;

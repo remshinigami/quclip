@@ -26,10 +26,6 @@ namespace Quclip
         private AudioRecorder _audio;
         private string _sessionDir;
         private string _videoPath;
-        private string _sysWav;
-        private string _micWav;
-        private DateTime? _videoStartedAt;
-        private DateTime? _audioStartedAt;
 
         private readonly Stopwatch _watch = new Stopwatch();
         private readonly DispatcherTimer _uiTimer;
@@ -344,14 +340,10 @@ namespace Quclip
             int height = _options.Height;
 
             string sessionDir = Path.Combine(Path.GetTempPath(), "quclip", "rec_" + Guid.NewGuid().ToString("N"));
-            string videoPath = Path.Combine(sessionDir, "video.mkv");
-            string sysWav = Path.Combine(sessionDir, "system.wav");
-            string micWav = Path.Combine(sessionDir, "mic.wav");
+            string videoPath = Path.Combine(sessionDir, "capture.mp4");
 
             ScreenRecorder screen = null;
             AudioRecorder audio = null;
-            DateTime? videoStarted = null;
-            DateTime? audioStarted = null;
             Exception failure = null;
 
             await Task.Run(() =>
@@ -359,13 +351,15 @@ namespace Quclip
                 try
                 {
                     Directory.CreateDirectory(sessionDir);
-                    screen = new ScreenRecorder(fps, height);
-                    screen.Start(videoPath);
-                    videoStarted = screen.StartedAt;
 
+                    // Audio captures start first and wait on a named pipe; ffmpeg muxes that audio
+                    // straight into the MP4 while recording, so saving later is only a file move.
                     audio = new AudioRecorder();
-                    audio.Start(useSys, useMic, sysWav, micWav);
-                    audioStarted = audio.StartedAt;
+                    audio.Start(useSys, useMic);
+                    string pipeName = audio.HasAnySource ? audio.PipeName : null;
+
+                    screen = new ScreenRecorder(fps, height);
+                    screen.Start(videoPath, pipeName, pipeName != null ? (Func<string>)audio.RenewPipe : null);
                 }
                 catch (Exception ex)
                 {
@@ -391,10 +385,6 @@ namespace Quclip
             _audio = audio;
             _sessionDir = sessionDir;
             _videoPath = videoPath;
-            _sysWav = sysWav;
-            _micWav = micWav;
-            _videoStartedAt = videoStarted;
-            _audioStartedAt = audioStarted;
 
             _recordNote = "";
             if (useMic && audio.MicRequestedFailed) _recordNote += " · mic unavailable";
@@ -483,10 +473,6 @@ namespace Quclip
             _audio = null;
 
             string videoPath = _videoPath;
-            string sysWav = _sysWav;
-            string micWav = _micWav;
-            DateTime? videoStarted = _videoStartedAt;
-            DateTime? audioStarted = _audioStartedAt;
             string sessionDir = _sessionDir;
 
             Exception failure = null;
@@ -496,9 +482,19 @@ namespace Quclip
             {
                 savedPath = await Task.Run(async () =>
                 {
-                    try { audio?.Stop(); } catch { }
-                    if (screen != null) await screen.StopAsync();
-                    return await ClipSaver.SaveAsync(videoPath, sysWav, micWav, title, videoStarted, audioStarted, ClipSaver.ClipsDirectory);
+                    // Close the audio pipe first, then ask ffmpeg to stop: it finalizes the MP4 in a
+                    // fraction of a second and the finished file is moved into the clips folder.
+                    try { audio?.StopFeeding(); } catch { }
+                    Task audioStop = Task.Run(() => { try { audio?.Dispose(); } catch { } });
+                    try
+                    {
+                        if (screen != null) await screen.StopAsync();
+                        return ClipSaver.SaveInstant(videoPath, title, ClipSaver.ClipsDirectory);
+                    }
+                    finally
+                    {
+                        try { await audioStop; } catch { }
+                    }
                 });
             }
             catch (Exception ex)
@@ -526,10 +522,12 @@ namespace Quclip
                 _state = UiState.Idle;
                 UpdateUi();
                 SetStatus("Save failed", StatusKind.Error);
-                string msg = failure != null ? failure.Message : "Unknown error.";
+                string msg = _videoInterrupted
+                    ? "The recording was interrupted before the end, so it cannot be saved."
+                    : (failure != null ? failure.Message : "Unknown error.");
                 MessageBox.Show(this,
                     "Could not save the clip.\n" + msg +
-                    (sessionDir != null ? "\n\nThe raw files are kept in:\n" + sessionDir : ""),
+                    (sessionDir != null ? "\n\nThe partial recording is kept in:\n" + sessionDir : ""),
                     "quclip", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
@@ -551,8 +549,10 @@ namespace Quclip
 
             await Task.Run(async () =>
             {
-                try { audio?.Stop(); } catch { }
+                try { audio?.StopFeeding(); } catch { }
+                Task audioStop = Task.Run(() => { try { audio?.Dispose(); } catch { } });
                 if (screen != null) await screen.StopAsync();
+                try { await audioStop; } catch { }
             });
 
             _uiTimer.Stop();
