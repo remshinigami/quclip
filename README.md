@@ -1,21 +1,21 @@
 <p align="center">
-  <img src="docs/banner.png" alt="quclip - a tiny, creamy screen recorder for Windows 10 & 11" width="100%">
+  <img src="docs/banner.png" alt="quclip - a tiny, blood-red screen recorder for Windows 10 & 11" width="100%">
 </p>
 
 <p align="center">
-  <b>A tiny, creamy paper-styled screen recorder for Windows 10 &amp; 11.</b><br>
+  <b>A tiny, blood-red screen recorder for Windows 10 &amp; 11.</b><br>
   Full screen + microphone + system audio. Name it. Save it. Clip the last 2 or 5 minutes anytime.
 </p>
 
 <p align="center">
-  <a href="https://github.com/remshinigami/quclip/releases/latest/download/quclip-setup.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-quclip--setup.exe-2F2C27?style=for-the-badge&amp;labelColor=F3EDDF&amp;logo=windows11&amp;logoColor=F7F1E5"></a>
-  <img alt="Windows 10 1903+ / 11" src="https://img.shields.io/badge/Windows-10%201903%2B%20%7C%2011-7A746A?style=for-the-badge&amp;labelColor=F3EDDF&amp;logo=windows&amp;logoColor=F7F1E5">
-  <img alt=".NET Framework 4.8" src="https://img.shields.io/badge/.NET%20Framework-4.8-4A463F?style=for-the-badge&amp;labelColor=F3EDDF">
-  <img alt="MIT license" src="https://img.shields.io/badge/License-MIT-8B8477?style=for-the-badge&amp;labelColor=F3EDDF">
+  <a href="https://github.com/remshinigami/quclip/releases/latest/download/quclip-setup.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-quclip--setup.exe-EF4444?style=for-the-badge&amp;labelColor=18181B&amp;logo=windows11&amp;logoColor=FAFAFA"></a>
+  <img alt="Windows 10 1903+ / 11" src="https://img.shields.io/badge/Windows-10%201903%2B%20%7C%2011-27272A?style=for-the-badge&amp;labelColor=18181B&amp;logo=windows&amp;logoColor=F97316">
+  <img alt=".NET Framework 4.8" src="https://img.shields.io/badge/.NET%20Framework-4.8-27272A?style=for-the-badge&amp;labelColor=18181B">
+  <img alt="MIT license" src="https://img.shields.io/badge/License-MIT-F97316?style=for-the-badge&amp;labelColor=18181B">
 </p>
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="quclip rounded cream paper UI: idle, settings, recording and clip naming popup" width="100%">
+  <img src="docs/screenshot.png" alt="quclip dark blood-red UI: idle, settings, recording and clip naming popup" width="100%">
 </p>
 
 ---
@@ -28,7 +28,7 @@
    You can pick the shortcuts on the setup's task page.
 
 <p align="center">
-  <img src="docs/installer.png" alt="quclip creamy paper installer wizard" width="72%">
+  <img src="docs/installer.png" alt="quclip dark blood-red installer wizard" width="72%">
 </p>
 
 > The installer is not code-signed yet, so Windows SmartScreen may show a warning the first time:
@@ -49,7 +49,7 @@ the .NET Framework 4.8 is already part of Windows.
 | 5. **Save** | Click **Save clip** (or press Enter). With a title the finished video lands in `Desktop\quclip.clips\clips\ranked_clutch_1v1.mp4` in a fraction of a second, even for a 3-minute clip. Without a title nothing is saved and the recording keeps going — the title box shakes and tells you why. |
 
 - **Instant saving:** the MP4 is assembled *while* you record, so Save only stops the encoder and moves the finished file — no re-encoding, no copying long recordings.
-- **Discard** with the round trash button next to Save; the temporary files are removed.
+- **Discard** with the trash button next to Save; the temporary files are removed.
 - After saving, **Open folder** shows the clip in Explorer.
 - Spaces and symbols become `_`, everything is lowercase, accents are normalized
   (`Città di Notte!` → `citta_di_notte.mp4`). If the name already exists, `_2`, `_3`, … is appended.
@@ -100,9 +100,11 @@ restarts it with the new audio sources.
   never loses your recording.
 - **Hardware-friendly capture:** ffmpeg `ddagrab` (Desktop Duplication) with automatic fallback
   to `gdigrab`, H.264 `libx264` ultrafast CRF 20, keyframe every 2 seconds, AAC 160 kbps.
-- **Cream paper UI:** gray ink on a tiled cream paper texture — a rounded window with no
-  shadow behind it — plus a cat logo, of course.
-- **Cream paper installer:** matching paper wizard artwork, page texture and rounded app icon.
+- **Blood-red dark UI:** a compact 400×312 rounded window built from Tailwind-inspired design tokens
+  (zinc-950 blacks, red-500 / orange-500 accents, red-orange gradients), with the giant blood-eye
+  logo in the header, behind the panels and as the multi-size app icon. No shadow behind the window.
+- **Matching blood-red installer:** dark Inno Setup wizard with the giant eye artwork, red/orange
+  glow, dot-grid background and rounded tile icon.
 
 ## Files quclip uses
 
@@ -134,13 +136,14 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1 -FfmpegPath C:\path\to\
 # 2. Build the installer -> dist\quclip-setup.exe (Inno Setup 7 required)
 powershell -ExecutionPolicy Bypass -File tools\build-installer.ps1
 
-# Optional: regenerate the cat logo / app icon / installer artwork / README images
+# Optional: regenerate the blood-eye logo / app icon / installer artwork / README images
 powershell -ExecutionPolicy Bypass -File tools\make-assets.ps1
 powershell -ExecutionPolicy Bypass -File tools\make-installer-assets.ps1
 powershell -ExecutionPolicy Bypass -File tools\make-brand-assets.ps1
 
 # Dev helper: render the UI states (idle, settings, recording, clipname) to PNG without recording
 dist\quclip\quclip.exe --render C:\temp\quclip-preview
+powershell -ExecutionPolicy Bypass -File tools\make-screenshot.ps1 -RenderDir C:\temp\quclip-preview
 ```
 
 Pushing a `v*` tag runs the GitHub Actions workflow, which builds the app and the installer and
@@ -151,13 +154,13 @@ attaches `quclip-setup.exe` to the release.
 ```
 Quclip.csproj              WPF app, net48, AnyCPU
 App.xaml / App.xaml.cs     startup, error dialog, --render dev helper
-MainWindow.xaml / .cs      paper/gray UI, recording flow, settings panel, rolling buffer state,
-                           reverse clip naming popup
+MainWindow.xaml / .cs      blood-red/zinc Tailwind-token UI, recording flow, settings panel,
+                           rolling buffer state, reverse clip naming popup
 assets/
-  cat_original.png         original cat artwork
-  cat_logo.png             cropped transparent 256×256 cat logo used in the UI
-  paper_tile.png           seamless 256×256 cream paper texture tiled behind the window
-quclip.ico                 rounded cream tile app icon with the cat (multi-size)
+  eye_original.png         original blood-eye artwork (1536×1024)
+  eye_logo.png             square 512×512 blood-eye logo source
+  eye_tile.png             rounded 512×512 blood-black tile with orange/red rim, used in the UI
+quclip.ico                 rounded blood-eye tile app icon (multi-size 16–256)
 Recording/
   Ffmpeg.cs                ffmpeg lookup + process helpers
   ScreenRecorder.cs        ddagrab / gdigrab capture: direct MP4 for normal recording, or
@@ -169,19 +172,21 @@ Recording/
   RecordingOptions.cs      720p/1080p, 30/60 fps persisted in %APPDATA%\quclip
   ClipSaver.cs             title slug, clips/reverse folders, instant move of the finished MP4
 installer/
-  quclip.iss               Inno Setup script (per-user install, shortcuts, uninstaller)
-  wizard-side.png          cream paper setup panel with cat + wordmark
-  wizard-small.png         rounded cream setup tile with cat
-  wizard-back.png          tiled cream paper setup page background
+  quclip.iss               Inno Setup script (per-user install, shortcuts, uninstaller, dark wizard)
+  wizard-side.png          dark blood setup panel with giant eye + wordmark
+  wizard-small.png         rounded blood-eye setup tile
+  wizard-back.png          dark blood setup page background with glow + dot grid
 tools/
+  asset-glow.ps1           shared smooth, dithered radial glow helper for GDI+ artwork
   build.ps1                build + assemble dist\quclip
   build-installer.ps1      compile installer\quclip.iss -> dist\quclip-setup.exe
-  make-assets.ps1          rebuild logo + rounded cream .ico from the cat source
-  make-installer-assets.ps1 rebuild setup artwork and paper background
+  make-assets.ps1          rebuild blood-eye logo, rounded tile + multi-size .ico
+  make-installer-assets.ps1 rebuild dark wizard artwork and background
   make-brand-assets.ps1    rebuild README banner and GitHub social preview
+  make-screenshot.ps1      compose docs\screenshot.png from a --render preview folder
 docs/
-  screenshot.png           README app screenshot (rounded paper UI states)
-  banner.png               README creamy hero banner
+  screenshot.png           README app screenshot (dark blood-red UI states)
+  banner.png               README blood-red hero banner
   social-preview.png       GitHub social preview card
   installer.png            installer wizard preview
 ```

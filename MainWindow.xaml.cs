@@ -68,12 +68,12 @@ namespace Quclip
         private readonly bool _previewMode;
         private bool _previewReady;
 
-        // grey ink / cream paper palette
-        private static readonly Brush RecordBrush = MakeSolid("#4A463F");
-        private static readonly Brush SaveBrush = MakeSolid("#2E2B27");
-        private static readonly Brush StatusNormalBrush = MakeSolid("#7A746A");
-        private static readonly Brush StatusErrorBrush = MakeSolid("#2A2723");
-        private static readonly Brush StatusGoodBrush = MakeSolid("#2A2723");
+        // Tailwind-inspired palette (zinc + red + orange) for dynamic state brushes
+        private static readonly Brush RecordBrush = MakeGradient("#F97316", "#EF4444", "#DC2626");
+        private static readonly Brush SaveBrush = MakeGradient("#EF4444", "#B91C1C", "#7F1D1D");
+        private static readonly Brush StatusNormalBrush = MakeSolid("#A1A1AA");
+        private static readonly Brush StatusErrorBrush = MakeSolid("#F87171");
+        private static readonly Brush StatusGoodBrush = MakeSolid("#FDBA74");
 
         public MainWindow() : this(false) { }
 
@@ -100,6 +100,20 @@ namespace Quclip
         private static Brush MakeSolid(string hex)
         {
             var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+            b.Freeze();
+            return b;
+        }
+
+        private static Brush MakeGradient(string from, string mid, string to)
+        {
+            var b = new LinearGradientBrush
+            {
+                StartPoint = new Point(0, 0.5),
+                EndPoint = new Point(1, 0.5),
+            };
+            b.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(from), 0));
+            b.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(mid), 0.5));
+            b.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(to), 1));
             b.Freeze();
             return b;
         }

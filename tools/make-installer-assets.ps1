@@ -1,31 +1,29 @@
-﻿# Builds the creamy paper installer artwork from the app logo and paper tile:
-#   installer\wizard-side.png   606x1158 (202x386 @3x)  cream paper panel with cat + wordmark
-#   installer\wizard-small.png  174x174  (58x58 @3x)    rounded cream tile with cat
-#   installer\wizard-back.png   1192x864 (596x432 @2x)  tiled cream paper page background
+﻿# Builds the blood-red / orange / black installer artwork from the eye tile:
+#   installer\wizard-side.png   606x1158 (202x386 @3x)  dark blood side panel with big eye + wordmark
+#   installer\wizard-small.png  174x174  (58x58 @3x)    rounded eye tile
+#   installer\wizard-back.png   1192x864 (596x432 @2x)  dark page background with red glow + dot grid
 param(
     [string]$Version = ""
 )
 
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Drawing
+. (Join-Path $PSScriptRoot "asset-glow.ps1")
 
 $root = Split-Path -Parent $PSScriptRoot
-$catPath = Join-Path $root "assets\cat_logo.png"
-$paperPath = Join-Path $root "assets\paper_tile.png"
-if (-not (Test-Path $catPath)) { throw "Missing $catPath - run tools\make-assets.ps1 first." }
-if (-not (Test-Path $paperPath)) { throw "Missing $paperPath" }
+$tilePath = Join-Path $root "assets\eye_tile.png"
+if (-not (Test-Path $tilePath)) { throw "Missing $tilePath - run tools\make-assets.ps1 first." }
 
 if (-not $Version) {
     $csproj = Get-Content (Join-Path $root "Quclip.csproj") -Raw
     if ($csproj -match '<Version>([^<]+)</Version>') { $Version = $Matches[1] }
-    else { $Version = "1.4.0" }
+    else { $Version = "1.5.0" }
 }
 
 $outDir = Join-Path $root "installer"
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
-$cat = [System.Drawing.Image]::FromFile($catPath)
-$paper = [System.Drawing.Image]::FromFile($paperPath)
+$tile = [System.Drawing.Image]::FromFile($tilePath)
 $attr = New-Object System.Drawing.Imaging.ImageAttributes
 $attr.SetWrapMode([System.Drawing.Drawing2D.WrapMode]::TileFlipXY)
 
@@ -34,43 +32,24 @@ function Set-Hq($g) {
     $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
     $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
     $g.CompositingQuality = [System.Drawing.Drawing2D.CompositingQuality]::HighQuality
-    $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAlias
+    $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
 }
 
-function Get-RoundedPath([float]$x, [float]$y, [float]$w, [float]$h, [float]$r) {
-    $p = New-Object System.Drawing.Drawing2D.GraphicsPath
-    $d = 2 * $r
-    $p.AddArc($x, $y, $d, $d, 180, 90)
-    $p.AddArc($x + $w - $d, $y, $d, $d, 270, 90)
-    $p.AddArc($x + $w - $d, $y + $h - $d, $d, $d, 0, 90)
-    $p.AddArc($x, $y + $h - $d, $d, $d, 90, 90)
-    $p.CloseFigure()
-    return $p
+function Draw-Tile($g, [float]$x, [float]$y, [float]$size) {
+    $dest = New-Object System.Drawing.Rectangle([int][Math]::Round($x), [int][Math]::Round($y), [int][Math]::Round($size), [int][Math]::Round($size))
+    $g.DrawImage($tile, $dest, 0, 0, $tile.Width, $tile.Height, [System.Drawing.GraphicsUnit]::Pixel, $attr)
 }
 
-function Fill-Paper($g, [float]$w, [float]$h, [float]$tileW, [float]$tileH) {
-    for ($ty = 0.0; $ty -lt $h; $ty += $tileH) {
-        for ($tx = 0.0; $tx -lt $w; $tx += $tileW) {
-            $dest = New-Object System.Drawing.Rectangle([int]$tx, [int]$ty, [int]$tileW, [int]$tileH)
-            $g.DrawImage($paper, $dest, 0, 0, $paper.Width, $paper.Height, [System.Drawing.GraphicsUnit]::Pixel, $attr)
-        }
-    }
-}
-
-function Draw-Cat($g, [float]$cx, [float]$cy, [float]$size) {
-    $dest = New-Object System.Drawing.Rectangle([int][Math]::Round($cx - $size / 2), [int][Math]::Round($cy - $size / 2), [int][Math]::Round($size), [int][Math]::Round($size))
-    $g.DrawImage($cat, $dest, 0, 0, $cat.Width, $cat.Height, [System.Drawing.GraphicsUnit]::Pixel, $attr)
-}
-
-function Draw-Text($g, [string]$text, [string]$family, [float]$px, [bool]$bold, [string]$hex, [int]$alpha, [float]$y, [float]$w) {
+function Draw-TextAt($g, [string]$text, [string]$family, [float]$px, [bool]$bold, [string]$hex, [float]$x, [float]$y, [float]$w, [string]$align) {
     $style = if ($bold) { [System.Drawing.FontStyle]::Bold } else { [System.Drawing.FontStyle]::Regular }
     $font = New-Object System.Drawing.Font($family, $px, $style, [System.Drawing.GraphicsUnit]::Pixel)
-    $c = [System.Drawing.ColorTranslator]::FromHtml($hex)
-    $brush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb($alpha, $c.R, $c.G, $c.B))
+    $brush = New-Object System.Drawing.SolidBrush([System.Drawing.ColorTranslator]::FromHtml($hex))
     $sf = New-Object System.Drawing.StringFormat
-    $sf.Alignment = [System.Drawing.StringAlignment]::Center
+    if ($align -eq "center") { $sf.Alignment = [System.Drawing.StringAlignment]::Center }
+    elseif ($align -eq "far") { $sf.Alignment = [System.Drawing.StringAlignment]::Far }
+    else { $sf.Alignment = [System.Drawing.StringAlignment]::Near }
     $sf.LineAlignment = [System.Drawing.StringAlignment]::Near
-    $rect = New-Object System.Drawing.RectangleF(0, $y, $w, 200)
+    $rect = New-Object System.Drawing.RectangleF($x, $y, $w, 120)
     $g.DrawString($text, $font, $brush, $rect, $sf)
     $brush.Dispose(); $font.Dispose(); $sf.Dispose()
 }
@@ -82,44 +61,78 @@ $g = [System.Drawing.Graphics]::FromImage($side)
 Set-Hq $g
 $g.ScaleTransform($S, $S)
 
-Fill-Paper $g $W $H 190 190
-$tint = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(26, 198, 189, 172))
-$g.FillRectangle($tint, 0, 0, $W, $H)
-$tint.Dispose()
-
-# subtle right edge line that separates the paper panel from the page
-$edge = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(150, 139, 132, 119), 1.0)
-$g.DrawLine($edge, ($W - 0.5), 0, ($W - 0.5), $H)
-$edge.Dispose()
-
-# rounded app tile with the cat
-$tilePath = Get-RoundedPath 29 44 144 144 32
-$tileBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
-    (New-Object System.Drawing.RectangleF(29, 44, 144, 144)),
-    [System.Drawing.ColorTranslator]::FromHtml("#FCF8F0"),
-    [System.Drawing.ColorTranslator]::FromHtml("#EAE0CD"),
+$bgRect = New-Object System.Drawing.RectangleF(0, 0, $W, $H)
+$bgBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
+    $bgRect,
+    [System.Drawing.ColorTranslator]::FromHtml("#1C0C0E"),
+    [System.Drawing.ColorTranslator]::FromHtml("#070405"),
     [System.Drawing.Drawing2D.LinearGradientMode]::Vertical)
-$g.FillPath($tileBrush, $tilePath)
-$tileBrush.Dispose()
-$tilePen = New-Object System.Drawing.Pen([System.Drawing.ColorTranslator]::FromHtml("#A69E90"), 1.2)
-$g.DrawPath($tilePen, $tilePath)
-$tilePen.Dispose(); $tilePath.Dispose()
-Draw-Cat $g 101 115 114
+$g.FillRectangle($bgBrush, $bgRect)
+$bgBrush.Dispose()
+$g.Dispose()
 
-Draw-Text $g "quclip" "Georgia" 35 $true "#2F2C27" 255 202 $W
-Draw-Text $g "screen recorder" "Segoe UI" 10.5 $false "#7A746A" 255 247 $W
+# smooth, dithered glows (pixel coordinates; side is rendered at 3x)
+Add-SmoothGlow $side 303 354 312 312 "#EF4444" 72
+Add-SmoothGlow $side 450 990 360 270 "#F97316" 28
+Add-SmoothGlow $side 90 120 270 210 "#DC2626" 36
 
-$pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(150, 156, 148, 133), 1.0)
-$pen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-$pen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
-$g.DrawLine($pen, 76, 274, 126, 274)
-$pen.Dispose()
+$g = [System.Drawing.Graphics]::FromImage($side)
+Set-Hq $g
+$g.ScaleTransform($S, $S)
 
-Draw-Text $g "Full screen + audio" "Segoe UI" 9.6 $false "#4E4941" 255 284 $W
-Draw-Text $g "Last 2 / 5 min clips" "Segoe UI" 9.6 $false "#4E4941" 255 300 $W
-Draw-Text $g "720p / 1080p  |  30 / 60 fps" "Segoe UI" 8.4 $false "#7A746A" 255 317 $W
+# top accent strip (orange -> red)
+$topRect = New-Object System.Drawing.RectangleF(0, 0, $W, 3)
+$topBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
+    $topRect,
+    [System.Drawing.ColorTranslator]::FromHtml("#F97316"),
+    [System.Drawing.ColorTranslator]::FromHtml("#991B1B"),
+    [System.Drawing.Drawing2D.LinearGradientMode]::Horizontal)
+$g.FillRectangle($topBrush, $topRect)
+$topBrush.Dispose()
 
-Draw-Text $g ("v" + $Version) "Segoe UI" 8.4 $false "#8B8477" 255 356 $W
+# subtle diagonal blood lines in the lower half
+$linePen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(12, 239, 68, 68), 0.8)
+for ($i = 0; $i -lt 12; $i++) {
+    $yy = 250 + $i * 16
+    $g.DrawLine($linePen, 0, $yy, $W, $yy - 38)
+}
+$linePen.Dispose()
+
+# big eye tile
+Draw-Tile $g (($W - 164) / 2.0) 36 164
+
+# two-tone wordmark "qu" white + "clip" orange
+$fontBig = New-Object System.Drawing.Font("Segoe UI", 38, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+$sf = [System.Drawing.StringFormat]::GenericTypographic.Clone()
+$wQu = $g.MeasureString("qu", $fontBig, 5000, $sf).Width
+$wClip = $g.MeasureString("clip", $fontBig, 5000, $sf).Width
+$startX = [float](($W - ($wQu + $wClip)) / 2.0)
+$whiteBrush = New-Object System.Drawing.SolidBrush([System.Drawing.ColorTranslator]::FromHtml("#FAFAFA"))
+$orangeBrush = New-Object System.Drawing.SolidBrush([System.Drawing.ColorTranslator]::FromHtml("#F97316"))
+$g.DrawString("qu", $fontBig, $whiteBrush, (New-Object System.Drawing.PointF($startX, 201)), $sf)
+$g.DrawString("clip", $fontBig, $orangeBrush, (New-Object System.Drawing.PointF(($startX + $wQu), 201)), $sf)
+$whiteBrush.Dispose(); $orangeBrush.Dispose(); $fontBig.Dispose(); $sf.Dispose()
+
+Draw-TextAt $g "SCREEN RECORDER" "Segoe UI" 9.5 $true "#FB923C" 0 254 $W "center"
+
+$divPen = New-Object System.Drawing.Pen([System.Drawing.ColorTranslator]::FromHtml("#7F1D1D"), 1.0)
+$divPen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+$divPen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+$g.DrawLine($divPen, 70, 280, 132, 280)
+$divPen.Dispose()
+$dotBrush = New-Object System.Drawing.SolidBrush([System.Drawing.ColorTranslator]::FromHtml("#F97316"))
+$g.FillEllipse($dotBrush, 99.5, 278.5, 3, 3)
+$dotBrush.Dispose()
+
+Draw-TextAt $g "Full screen + audio" "Segoe UI" 9.4 $false "#E4E4E7" 0 294 $W "center"
+Draw-TextAt $g "Last 2 / 5 min clips" "Segoe UI" 9.4 $false "#E4E4E7" 0 310 $W "center"
+Draw-TextAt $g "720p / 1080p  |  30 / 60 fps" "Segoe UI" 8.3 $false "#A1A1AA" 0 326 $W "center"
+Draw-TextAt $g ("v" + $Version + "  /  blood edition") "Segoe UI" 8.0 $false "#71717A" 0 360 $W "center"
+
+$edgePen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(220, 127, 29, 29), 0.8)
+$g.DrawLine($edgePen, ($W - 0.4), 0, ($W - 0.4), $H)
+$edgePen.Dispose()
+
 $g.Dispose()
 $sidePath = Join-Path $outDir "wizard-side.png"
 $side.Save($sidePath, [System.Drawing.Imaging.ImageFormat]::Png)
@@ -133,35 +146,51 @@ $g = [System.Drawing.Graphics]::FromImage($small)
 Set-Hq $g
 $g.ScaleTransform($S2, $S2)
 $g.Clear([System.Drawing.Color]::Transparent)
-
-$m = 3.0; $tile = $sw - 2 * $m; $rad = 12.5
-$path = Get-RoundedPath $m $m $tile $tile $rad
-$tileBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
-    (New-Object System.Drawing.RectangleF($m, $m, $tile, $tile)),
-    [System.Drawing.ColorTranslator]::FromHtml("#FCF8F0"),
-    [System.Drawing.ColorTranslator]::FromHtml("#E8DECA"),
-    [System.Drawing.Drawing2D.LinearGradientMode]::Vertical)
-$g.FillPath($tileBrush, $path)
-$tileBrush.Dispose()
-$tilePen = New-Object System.Drawing.Pen([System.Drawing.ColorTranslator]::FromHtml("#8B8477"), 1.4)
-$g.DrawPath($tilePen, $path)
-$tilePen.Dispose()
-Draw-Cat $g ($sw / 2.0) ($sw / 2.0) 40.5
-$path.Dispose()
-
+Draw-Tile $g 3 3 52
 $g.Dispose()
 $smallPath = Join-Path $outDir "wizard-small.png"
 $small.Save($smallPath, [System.Drawing.Imaging.ImageFormat]::Png)
 $small.Dispose()
 Write-Output "small: $smallPath"
 
-# ---------------------------------------------------------------- page background (1192 x 864 @ 2x)
+# ---------------------------------------------------------------- page background (1192 x 864 @ 2x, DIP 596 x 432)
 $bw = 1192; $bh = 864
 $back = New-Object System.Drawing.Bitmap($bw, $bh, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb))
 $g = [System.Drawing.Graphics]::FromImage($back)
 Set-Hq $g
-$g.Clear([System.Drawing.ColorTranslator]::FromHtml("#F3EDDF"))
-Fill-Paper $g $bw $bh 512 512
+$g.ScaleTransform(2, 2)
+$bRect = New-Object System.Drawing.RectangleF(0, 0, 596, 432)
+$bBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
+    $bRect,
+    [System.Drawing.ColorTranslator]::FromHtml("#0E0709"),
+    [System.Drawing.ColorTranslator]::FromHtml("#060405"),
+    [System.Drawing.Drawing2D.LinearGradientMode]::Vertical)
+$g.FillRectangle($bBrush, $bRect)
+$bBrush.Dispose()
+$g.Dispose()
+
+# smooth, dithered glows (pixel coordinates; page background is rendered at 2x)
+Add-SmoothGlow $back 1120 40 560 440 "#DC2626" 42
+Add-SmoothGlow $back 120 860 480 320 "#F97316" 20
+
+$g = [System.Drawing.Graphics]::FromImage($back)
+Set-Hq $g
+$g.ScaleTransform(2, 2)
+
+# Tailwind-style subtle dot grid
+$dotBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(64, 127, 29, 29))
+for ($yy = 12; $yy -lt 432; $yy += 24) {
+    for ($xx = 12; $xx -lt 596; $xx += 24) {
+        $g.FillEllipse($dotBrush, ($xx - 0.6), ($yy - 0.6), 1.2, 1.2)
+    }
+}
+$dotBrush.Dispose()
+
+# faint red vignette line at the top
+$topLine = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(90, 185, 28, 28), 1.0)
+$g.DrawLine($topLine, 0, 0.5, 596, 0.5)
+$topLine.Dispose()
+
 $g.Dispose()
 $backPath = Join-Path $outDir "wizard-back.png"
 $back.Save($backPath, [System.Drawing.Imaging.ImageFormat]::Png)
@@ -169,5 +198,4 @@ $back.Dispose()
 Write-Output "back: $backPath"
 
 $attr.Dispose()
-$paper.Dispose()
-$cat.Dispose()
+$tile.Dispose()

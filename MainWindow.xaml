@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="quclip"
-        Width="456" Height="340"
+        Width="400" Height="312"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
@@ -17,34 +17,62 @@
 
     <Window.Resources>
 
-        <!-- ============ cream paper + grey ink palette ============ -->
-        <ImageBrush x:Key="PaperBrush" ImageSource="assets/paper_tile.png" TileMode="Tile"
-                    Viewport="0,0,256,256" ViewportUnits="Absolute" Stretch="Fill"/>
-        <SolidColorBrush x:Key="InkBrush" Color="#2F2C27"/>
-        <SolidColorBrush x:Key="InkSoftBrush" Color="#4E4941"/>
-        <SolidColorBrush x:Key="GreyBrush" Color="#7A746A"/>
-        <SolidColorBrush x:Key="GreyLightBrush" Color="#A39B8D"/>
-        <SolidColorBrush x:Key="LineBrush" Color="#9C9485"/>
-        <SolidColorBrush x:Key="LineSoftBrush" Color="#C6BDAC"/>
-        <SolidColorBrush x:Key="PaperLightBrush" Color="#FAF5EA"/>
-        <SolidColorBrush x:Key="PaperCreamBrush" Color="#F7F1E5"/>
-        <SolidColorBrush x:Key="PaperMidBrush" Color="#EFE7D7"/>
-        <SolidColorBrush x:Key="PaperDarkBrush" Color="#E4DBC8"/>
-        <SolidColorBrush x:Key="CharcoalBrush" Color="#3F3B35"/>
-        <SolidColorBrush x:Key="CharcoalDarkBrush" Color="#2D2A26"/>
+        <!-- ============ Tailwind palette as WPF design tokens: zinc base, red/orange brand ============ -->
+        <SolidColorBrush x:Key="Zinc950Brush" Color="#09090B"/>
+        <SolidColorBrush x:Key="Zinc900Brush" Color="#18181B"/>
+        <SolidColorBrush x:Key="Zinc800Brush" Color="#27272A"/>
+        <SolidColorBrush x:Key="Zinc700Brush" Color="#3F3F46"/>
+        <SolidColorBrush x:Key="Zinc500Brush" Color="#71717A"/>
+        <SolidColorBrush x:Key="Zinc400Brush" Color="#A1A1AA"/>
+        <SolidColorBrush x:Key="Zinc300Brush" Color="#D4D4D8"/>
+        <SolidColorBrush x:Key="Zinc100Brush" Color="#F4F4F5"/>
+        <SolidColorBrush x:Key="Zinc50Brush" Color="#FAFAFA"/>
+        <SolidColorBrush x:Key="Red950Brush" Color="#450A0A"/>
+        <SolidColorBrush x:Key="Red900Brush" Color="#7F1D1D"/>
+        <SolidColorBrush x:Key="Red800Brush" Color="#991B1B"/>
+        <SolidColorBrush x:Key="Red700Brush" Color="#B91C1C"/>
+        <SolidColorBrush x:Key="Red600Brush" Color="#DC2626"/>
+        <SolidColorBrush x:Key="Red500Brush" Color="#EF4444"/>
+        <SolidColorBrush x:Key="Red400Brush" Color="#F87171"/>
+        <SolidColorBrush x:Key="Red300Brush" Color="#FCA5A5"/>
+        <SolidColorBrush x:Key="Red200Brush" Color="#FECACA"/>
+        <SolidColorBrush x:Key="Orange500Brush" Color="#F97316"/>
+        <SolidColorBrush x:Key="Orange400Brush" Color="#FB923C"/>
+        <SolidColorBrush x:Key="Orange300Brush" Color="#FDBA74"/>
+        <SolidColorBrush x:Key="Orange200Brush" Color="#FED7AA"/>
 
-        <!-- ============ paper text input ============ -->
+        <LinearGradientBrush x:Key="WindowBgBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#1D0D0F" Offset="0"/>
+            <GradientStop Color="#0C0708" Offset="0.55"/>
+            <GradientStop Color="#050304" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="PanelBgBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#1A0C0D" Offset="0"/>
+            <GradientStop Color="#0B0708" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="AccentGradientBrush" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#F97316" Offset="0"/>
+            <GradientStop Color="#EF4444" Offset="0.45"/>
+            <GradientStop Color="#DC2626" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="DangerGradientBrush" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#EF4444" Offset="0"/>
+            <GradientStop Color="#B91C1C" Offset="0.55"/>
+            <GradientStop Color="#7F1D1D" Offset="1"/>
+        </LinearGradientBrush>
+
+        <!-- ============ dark blood input (rounded-lg, red focus ring) ============ -->
         <Style x:Key="InputBox" TargetType="TextBox">
-            <Setter Property="Height" Value="42"/>
-            <Setter Property="FontSize" Value="13.5"/>
-            <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
-            <Setter Property="CaretBrush" Value="{StaticResource InkBrush}"/>
-            <Setter Property="SelectionBrush" Value="#B8B0A0"/>
-            <Setter Property="Background" Value="{StaticResource PaperLightBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{StaticResource Zinc50Brush}"/>
+            <Setter Property="CaretBrush" Value="{StaticResource Orange400Brush}"/>
+            <Setter Property="SelectionBrush" Value="{StaticResource Red700Brush}"/>
+            <Setter Property="Background" Value="#0F0A0B"/>
+            <Setter Property="BorderBrush" Value="#3F1D1D"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="Padding" Value="13,0"/>
+            <Setter Property="Padding" Value="11,0"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -52,15 +80,18 @@
                         <Border x:Name="Bd" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="4">
+                                CornerRadius="8">
                             <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
                                           VerticalAlignment="Center" Focusable="False"
                                           HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
                         </Border>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Red900Brush}"/>
+                            </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource InkSoftBrush}"/>
-                                <Setter TargetName="Bd" Property="Background" Value="#FCF8EF"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Red500Brush}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#150B0C"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -68,13 +99,13 @@
             </Setter>
         </Style>
 
-        <!-- ============ flat paper icon buttons (header) ============ -->
+        <!-- ============ flat icon buttons (header) ============ -->
         <Style x:Key="FlatIconBtn" TargetType="Button">
-            <Setter Property="Width" Value="30"/>
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="Foreground" Value="{StaticResource GreyBrush}"/>
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Foreground" Value="{StaticResource Zinc400Brush}"/>
             <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
-            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontSize" Value="11"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -82,21 +113,21 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" CornerRadius="4" Background="{TemplateBinding Background}"
+                        <Border x:Name="Bd" CornerRadius="8" Background="{TemplateBinding Background}"
                                 BorderBrush="Transparent" BorderThickness="1">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#E8DFCD"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#C3BAA7"/>
-                                <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#3B1112"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Red900Brush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Red200Brush}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#DCD2BE"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#5B1517"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.4"/>
+                                <Setter Property="Opacity" Value="0.35"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -105,11 +136,11 @@
         </Style>
 
         <Style x:Key="FlatToggle" TargetType="ToggleButton">
-            <Setter Property="Width" Value="30"/>
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="Foreground" Value="{StaticResource GreyBrush}"/>
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Foreground" Value="{StaticResource Zinc400Brush}"/>
             <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
-            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontSize" Value="12"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -117,23 +148,23 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ToggleButton">
-                        <Border x:Name="Bd" CornerRadius="4" Background="{TemplateBinding Background}"
+                        <Border x:Name="Bd" CornerRadius="8" Background="{TemplateBinding Background}"
                                 BorderBrush="Transparent" BorderThickness="1">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#E8DFCD"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#C3BAA7"/>
-                                <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#3B1112"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Red900Brush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Red200Brush}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource CharcoalBrush}"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource CharcoalDarkBrush}"/>
-                                <Setter Property="Foreground" Value="{StaticResource PaperLightBrush}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentGradientBrush}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Orange300Brush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Zinc50Brush}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.4"/>
+                                <Setter Property="Opacity" Value="0.35"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -141,108 +172,34 @@
             </Setter>
         </Style>
 
-        <!-- ============ paper audio toggle chip ============ -->
+        <!-- ============ audio source pill ============ -->
         <Style x:Key="Chip" TargetType="ToggleButton">
-            <Setter Property="Height" Value="30"/>
+            <Setter Property="Height" Value="28"/>
             <Setter Property="Margin" Value="0,0,8,0"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontSize" Value="11.5"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}"/>
-            <Setter Property="Background" Value="{StaticResource PaperMidBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource Zinc300Brush}"/>
+            <Setter Property="Background" Value="#140C0D"/>
+            <Setter Property="BorderBrush" Value="#3F1D1D"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ToggleButton">
-                        <Border x:Name="Bd" CornerRadius="4" Background="{TemplateBinding Background}"
+                        <Border x:Name="Bd" CornerRadius="14" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
-                            <ContentPresenter VerticalAlignment="Center" Margin="11,0,11,0"/>
+                            <ContentPresenter VerticalAlignment="Center" Margin="10,0,10,0"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#E9E0CE"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource InkSoftBrush}"/>
-                                <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#2A1214"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Red500Brush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Zinc50Brush}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource CharcoalBrush}"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource CharcoalDarkBrush}"/>
-                                <Setter Property="Foreground" Value="{StaticResource PaperLightBrush}"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.5"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- ============ small paper button (last 2 / 5 min) ============ -->
-        <Style x:Key="ReplayBtn" TargetType="Button">
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="MinWidth" Value="62"/>
-            <Setter Property="Padding" Value="12,0"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Focusable" Value="False"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
-            <Setter Property="Background" Value="{StaticResource PaperLightBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" CornerRadius="4" Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#EAE1CF"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource InkSoftBrush}"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#DCD2BE"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.42"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- ============ big charcoal ink primary button ============ -->
-        <Style x:Key="PrimaryBtn" TargetType="Button">
-            <Setter Property="Height" Value="48"/>
-            <Setter Property="Foreground" Value="{StaticResource PaperLightBrush}"/>
-            <Setter Property="FontSize" Value="15"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Focusable" Value="False"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Background" Value="{StaticResource CharcoalBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource CharcoalDarkBrush}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Grid>
-                            <Border CornerRadius="5" Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"/>
-                            <Border x:Name="Hover" CornerRadius="4" Background="#FFFFFF" Opacity="0" IsHitTestVisible="False"/>
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Hover" Property="Opacity" Value="0.09"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Hover" Property="Opacity" Value="0.18"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentGradientBrush}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Orange300Brush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Zinc50Brush}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.55"/>
@@ -253,34 +210,38 @@
             </Setter>
         </Style>
 
-        <!-- ============ paper discard button ============ -->
-        <Style x:Key="DiscardBtn" TargetType="Button">
-            <Setter Property="Width" Value="48"/>
-            <Setter Property="Height" Value="48"/>
-            <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}"/>
+        <!-- ============ compact 2 / 5 min buttons ============ -->
+        <Style x:Key="ReplayBtn" TargetType="Button">
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="MinWidth" Value="56"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Background" Value="{StaticResource PaperLightBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource Orange300Brush}"/>
+            <Setter Property="Background" Value="#171011"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Red900Brush}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" CornerRadius="5" Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                        <Border x:Name="Bd" CornerRadius="8" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                                Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#E8DFCD"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource InkSoftBrush}"/>
-                                <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#3F1214"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Orange500Brush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Zinc50Brush}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#DCD2BE"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#5B1517"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.45"/>
+                                <Setter Property="Opacity" Value="0.38"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -288,28 +249,32 @@
             </Setter>
         </Style>
 
-        <!-- ============ segmented paper radio (settings) ============ -->
-        <Style x:Key="SegBtn" TargetType="RadioButton">
-            <Setter Property="Height" Value="34"/>
-            <Setter Property="FontSize" Value="12.5"/>
+        <!-- ============ primary gradient CTA ============ -->
+        <Style x:Key="PrimaryBtn" TargetType="Button">
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="Foreground" Value="{StaticResource Zinc50Brush}"/>
+            <Setter Property="FontSize" Value="14"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Background" Value="{StaticResource AccentGradientBrush}"/>
+            <Setter Property="BorderBrush" Value="#FDBA74"/>
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Bd" CornerRadius="3" Background="Transparent">
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border CornerRadius="9" Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"/>
+                            <Border x:Name="Hover" CornerRadius="8" Background="#FFFFFF" Opacity="0" IsHitTestVisible="False"/>
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+                                <Setter TargetName="Hover" Property="Opacity" Value="0.12"/>
                             </Trigger>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource CharcoalBrush}"/>
-                                <Setter Property="Foreground" Value="{StaticResource PaperLightBrush}"/>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Hover" Property="Opacity" Value="0.2"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.5"/>
@@ -320,10 +285,78 @@
             </Setter>
         </Style>
 
+        <!-- ============ discard recording button ============ -->
+        <Style x:Key="DiscardBtn" TargetType="Button">
+            <Setter Property="Width" Value="42"/>
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="Foreground" Value="{StaticResource Zinc300Brush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Background" Value="#140C0D"/>
+            <Setter Property="BorderBrush" Value="#3F1D1D"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="9" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Red950Brush}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Red500Brush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Zinc50Brush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Red900Brush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ============ segmented radio (settings) ============ -->
+        <Style x:Key="SegBtn" TargetType="RadioButton">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource Zinc400Brush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" CornerRadius="6" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource Zinc50Brush}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#1F1314"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentGradientBrush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Zinc50Brush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- ============ link-style button ============ -->
         <Style x:Key="LinkBtn" TargetType="Button">
-            <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{StaticResource Orange400Brush}"/>
+            <Setter Property="FontSize" Value="11.5"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -331,13 +364,16 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="Transparent" CornerRadius="3" Padding="5,3">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="6,3">
                             <ContentPresenter/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#E8DFCD"/>
-                                <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#3F1214"/>
+                                <Setter Property="Foreground" Value="{StaticResource Orange200Brush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Red900Brush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -347,11 +383,16 @@
 
     </Window.Resources>
 
-    <!-- Rounded cream paper window: transparent outside the corners, no shadow behind it. -->
-    <Border x:Name="Shell" Background="{StaticResource PaperBrush}" BorderBrush="#8B8477" BorderThickness="1"
+    <!-- Rounded blood-black window with a crimson ring: transparent outside the corners, no shadow. -->
+    <Border x:Name="Shell" Background="{StaticResource WindowBgBrush}" BorderBrush="#7F1D1D" BorderThickness="1.5"
             CornerRadius="14" MouseLeftButtonDown="Shell_MouseLeftButtonDown">
         <Grid>
-            <Grid x:Name="MainPanel" Margin="24,12,24,16">
+            <!-- oversized eye watermark -->
+            <Image Source="assets/eye_tile.png" Width="190" Height="190" Stretch="Uniform"
+                   HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,4" Opacity="0.055"
+                   IsHitTestVisible="False" RenderOptions.BitmapScalingMode="HighQuality"/>
+
+            <Grid x:Name="MainPanel" Margin="16,10,16,12">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
@@ -362,16 +403,21 @@
                 </Grid.RowDefinitions>
 
                 <!-- Header -->
-                <Grid Grid.Row="0" Height="56">
+                <Grid Grid.Row="0" Height="60">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Image Source="assets/cat_logo.png" Width="50" Height="50" Stretch="Uniform"
+                        <Image Source="assets/eye_tile.png" Width="60" Height="60" Stretch="Uniform"
                                VerticalAlignment="Center" HorizontalAlignment="Center"
-                               RenderOptions.BitmapScalingMode="HighQuality"/>
-                        <StackPanel Margin="8,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="quclip" FontFamily="Georgia" FontSize="24" FontWeight="Bold"
-                                       Foreground="{StaticResource InkBrush}"/>
-                            <TextBlock Text="screen recorder" FontSize="10" Foreground="{StaticResource GreyBrush}"
-                                       Margin="1,-2,0,0"/>
+                               RenderOptions.BitmapScalingMode="HighQuality">
+                            <Image.Effect>
+                                <DropShadowEffect Color="#EF4444" BlurRadius="16" ShadowDepth="0" Opacity="0.5"/>
+                            </Image.Effect>
+                        </Image>
+                        <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock FontSize="27" FontWeight="Bold" Margin="0,-4,0,0">
+                                <Run Text="qu" Foreground="#FAFAFA"/><Run Text="clip" Foreground="#F97316"/>
+                            </TextBlock>
+                            <TextBlock Text="SCREEN RECORDER" FontSize="9" FontWeight="Bold"
+                                       Foreground="{StaticResource Orange400Brush}" Margin="1,-1,0,0"/>
                         </StackPanel>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -385,10 +431,10 @@
                 </Grid>
 
                 <!-- Title -->
-                <Grid Grid.Row="1" Margin="0,10,0,0" Height="42">
+                <Grid Grid.Row="1" Margin="0,8,0,0" Height="36">
                     <TextBox x:Name="TitleBox" Style="{StaticResource InputBox}" MaxLength="80" KeyDown="TitleBox_KeyDown"/>
-                    <TextBlock IsHitTestVisible="False" Text="Name your clip…" Foreground="#918A7E" FontSize="13.5"
-                               VerticalAlignment="Center" Margin="14,0,0,0">
+                    <TextBlock IsHitTestVisible="False" Text="Name your clip…" Foreground="#71717A" FontSize="13"
+                               VerticalAlignment="Center" Margin="12,0,0,0">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -407,63 +453,67 @@
                 </Grid>
 
                 <!-- Audio sources -->
-                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
                     <ToggleButton x:Name="MicToggle" Style="{StaticResource Chip}" IsChecked="True"
                                   Click="AudioToggle_Click" ToolTip="Capture the microphone">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE720;" FontFamily="Segoe MDL2 Assets" FontSize="12.5" VerticalAlignment="Center"/>
-                            <TextBlock Text="Microphone" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="&#xE720;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center"/>
+                            <TextBlock Text="Microphone" Margin="5,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </ToggleButton>
                     <ToggleButton x:Name="SysToggle" Style="{StaticResource Chip}" IsChecked="True"
                                   Click="AudioToggle_Click" ToolTip="Capture system audio (headphones / speakers)">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE767;" FontFamily="Segoe MDL2 Assets" FontSize="12.5" VerticalAlignment="Center"/>
-                            <TextBlock Text="System audio" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="&#xE767;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center"/>
+                            <TextBlock Text="System audio" Margin="5,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </ToggleButton>
                 </StackPanel>
 
                 <!-- Instant replay clips -->
-                <Grid Grid.Row="3" Margin="0,10,0,0" Height="30">
+                <Grid Grid.Row="3" Margin="0,8,0,0" Height="28">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="Clip last" FontSize="11.5" Foreground="{StaticResource GreyBrush}"
-                                   VerticalAlignment="Center" Margin="2,0,10,0"/>
+                        <TextBlock Text="Clip last" FontSize="11" Foreground="{StaticResource Zinc400Brush}"
+                                   VerticalAlignment="Center" Margin="1,0,8,0"/>
                         <Button x:Name="Clip2Btn" Style="{StaticResource ReplayBtn}" Content="2 min"
-                                Margin="0,0,8,0" Click="Clip2Btn_Click"
+                                Margin="0,0,6,0" Click="Clip2Btn_Click"
                                 ToolTip="Save the last 2 minutes to Desktop\quclip.clips\reverse"/>
                         <Button x:Name="Clip5Btn" Style="{StaticResource ReplayBtn}" Content="5 min"
                                 Click="Clip5Btn_Click"
                                 ToolTip="Save the last 5 minutes to Desktop\quclip.clips\reverse"/>
                     </StackPanel>
-                    <TextBlock Text="saved in reverse" FontSize="11.5" Foreground="{StaticResource GreyLightBrush}"
+                    <TextBlock Text="saved in reverse" FontSize="10.5" Foreground="{StaticResource Zinc500Brush}"
                                VerticalAlignment="Center" HorizontalAlignment="Right"/>
                 </Grid>
 
                 <!-- Status -->
-                <Grid Grid.Row="4" Margin="2,8,0,0" VerticalAlignment="Center">
+                <Grid Grid.Row="4" Margin="2,4,0,0" VerticalAlignment="Center">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Ellipse x:Name="RecDot" Width="8" Height="8" Fill="#4B4740" Visibility="Collapsed" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="TimeText" FontFamily="Consolas" FontSize="13" Foreground="#3B3833"
+                        <Ellipse x:Name="RecDot" Width="8" Height="8" Fill="{StaticResource Red500Brush}" Visibility="Collapsed" VerticalAlignment="Center">
+                            <Ellipse.Effect>
+                                <DropShadowEffect Color="#EF4444" BlurRadius="8" ShadowDepth="0" Opacity="0.9"/>
+                            </Ellipse.Effect>
+                        </Ellipse>
+                        <TextBlock x:Name="TimeText" FontFamily="Consolas" FontSize="12.5" Foreground="{StaticResource Red300Brush}"
                                    Margin="7,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" Text="00:00"/>
-                        <TextBlock x:Name="StatusText" FontSize="12" Foreground="#7A746A" VerticalAlignment="Center"
+                        <TextBlock x:Name="StatusText" FontSize="11.5" Foreground="{StaticResource Zinc400Brush}" VerticalAlignment="Center"
                                    Text="Ready · buffer active" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
                     <Button x:Name="OpenFolderBtn" Grid.Column="1" Style="{StaticResource LinkBtn}" VerticalAlignment="Center"
                             Visibility="Collapsed" Click="OpenFolderBtn_Click" ToolTip="Show the clip in its folder">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE838;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center"/>
+                            <TextBlock Text="&#xE838;" FontFamily="Segoe MDL2 Assets" FontSize="11.5" VerticalAlignment="Center"/>
                             <TextBlock Text="Open folder" Margin="5,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                 </Grid>
 
                 <!-- Actions -->
-                <Grid Grid.Row="5" Margin="0,8,0,0">
+                <Grid Grid.Row="5" Margin="0,6,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
@@ -471,18 +521,18 @@
                     <Button x:Name="PrimaryBtn" Grid.Column="0" Style="{StaticResource PrimaryBtn}" Click="PrimaryBtn_Click">
                         <StackPanel Orientation="Horizontal">
                             <Grid Width="16" Height="16" VerticalAlignment="Center">
-                                <Ellipse x:Name="RecordIcon" Width="11" Height="11" Fill="#F7F1E5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                <Path x:Name="SaveIcon" Data="M2.5,8.5 L6.3,12.2 L13.3,4" Stroke="#F7F1E5" StrokeThickness="2.2"
+                                <Ellipse x:Name="RecordIcon" Width="10" Height="10" Fill="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Path x:Name="SaveIcon" Data="M2.5,8.5 L6.3,12.2 L13.3,4" Stroke="#FFFFFF" StrokeThickness="2.2"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed"/>
                             </Grid>
-                            <TextBlock x:Name="PrimaryLabel" Margin="9,0,0,0" FontSize="15" FontWeight="SemiBold"
+                            <TextBlock x:Name="PrimaryLabel" Margin="8,0,0,0" FontSize="14" FontWeight="SemiBold"
                                        VerticalAlignment="Center" Text="Record"/>
                         </StackPanel>
                     </Button>
-                    <Button x:Name="DiscardBtn" Grid.Column="1" Style="{StaticResource DiscardBtn}" Margin="10,0,0,0"
+                    <Button x:Name="DiscardBtn" Grid.Column="1" Style="{StaticResource DiscardBtn}" Margin="8,0,0,0"
                             Visibility="Collapsed" Click="DiscardBtn_Click"
                             ToolTip="Discard the recording (it won't be saved)">
-                        <TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="16"/>
+                        <TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="15"/>
                     </Button>
                 </Grid>
 
@@ -491,79 +541,86 @@
                     <Grid.RenderTransform>
                         <TranslateTransform x:Name="SettingsSlide" Y="10"/>
                     </Grid.RenderTransform>
-                    <Border CornerRadius="6" Background="{StaticResource PaperBrush}"
-                            BorderBrush="#7F786B" BorderThickness="1">
-                        <Grid Margin="16,12,16,14">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
+                    <Border CornerRadius="10" Background="{StaticResource PanelBgBrush}"
+                            BorderBrush="{StaticResource Red900Brush}" BorderThickness="1">
+                        <Grid>
+                            <Image Source="assets/eye_tile.png" Width="132" Height="132" Stretch="Uniform"
+                                   HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,6" Opacity="0.07"
+                                   IsHitTestVisible="False" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <Grid Margin="14,10,14,10">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
 
-                            <Grid Grid.Row="0">
-                                <TextBlock Text="Recording settings" FontFamily="Georgia" FontSize="16" FontWeight="Bold"
-                                           Foreground="{StaticResource InkBrush}" VerticalAlignment="Center"/>
-                                <Button x:Name="SettingsDoneBtn" Style="{StaticResource LinkBtn}" Content="Done"
-                                        HorizontalAlignment="Right" VerticalAlignment="Center" Click="SettingsDoneBtn_Click"/>
+                                <Grid Grid.Row="0">
+                                    <TextBlock Text="Recording settings" FontSize="15" FontWeight="Bold"
+                                               Foreground="{StaticResource Zinc50Brush}" VerticalAlignment="Center"/>
+                                    <Button x:Name="SettingsDoneBtn" Style="{StaticResource LinkBtn}" Content="Done"
+                                            HorizontalAlignment="Right" VerticalAlignment="Center" Click="SettingsDoneBtn_Click"/>
+                                </Grid>
+
+                                <TextBlock Grid.Row="1" Text="RESOLUTION" FontSize="10" FontWeight="Bold"
+                                           Foreground="{StaticResource Orange400Brush}" Margin="2,9,0,4"/>
+                                <Border Grid.Row="2" CornerRadius="8" Background="#080506"
+                                        BorderBrush="#3F1D1D" BorderThickness="1" Padding="2">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <RadioButton x:Name="Res720Btn" Grid.Column="0" Style="{StaticResource SegBtn}" GroupName="ResGroup"
+                                                     Content="720p" Click="OptionBtn_Click"/>
+                                        <RadioButton x:Name="Res1080Btn" Grid.Column="1" Style="{StaticResource SegBtn}" GroupName="ResGroup"
+                                                     Content="1080p" Click="OptionBtn_Click"/>
+                                    </Grid>
+                                </Border>
+
+                                <TextBlock Grid.Row="3" Text="FRAME RATE" FontSize="10" FontWeight="Bold"
+                                           Foreground="{StaticResource Orange400Brush}" Margin="2,8,0,4"/>
+                                <Border Grid.Row="4" CornerRadius="8" Background="#080506"
+                                        BorderBrush="#3F1D1D" BorderThickness="1" Padding="2">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <RadioButton x:Name="Fps30Btn" Grid.Column="0" Style="{StaticResource SegBtn}" GroupName="FpsGroup"
+                                                     Content="30 fps" Click="OptionBtn_Click"/>
+                                        <RadioButton x:Name="Fps60Btn" Grid.Column="1" Style="{StaticResource SegBtn}" GroupName="FpsGroup"
+                                                     Content="60 fps" Click="OptionBtn_Click"/>
+                                    </Grid>
+                                </Border>
+
+                                <TextBlock Grid.Row="5" Text="Normal clips go to Desktop\quclip.clips\clips. The 2 min / 5 min buttons save the last minutes to Desktop\quclip.clips\reverse."
+                                           FontSize="10.5" Foreground="{StaticResource Zinc500Brush}" TextWrapping="Wrap" Margin="2,9,2,0" LineHeight="15"/>
                             </Grid>
-
-                            <TextBlock Grid.Row="1" Text="Resolution" FontSize="11" Foreground="{StaticResource GreyBrush}" Margin="3,14,0,6"/>
-                            <Border Grid.Row="2" CornerRadius="5" Background="{StaticResource PaperMidBrush}"
-                                    BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="1" Padding="3">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <RadioButton x:Name="Res720Btn" Grid.Column="0" Style="{StaticResource SegBtn}" GroupName="ResGroup"
-                                                 Content="720p" Click="OptionBtn_Click"/>
-                                    <RadioButton x:Name="Res1080Btn" Grid.Column="1" Style="{StaticResource SegBtn}" GroupName="ResGroup"
-                                                 Content="1080p" Click="OptionBtn_Click"/>
-                                </Grid>
-                            </Border>
-
-                            <TextBlock Grid.Row="3" Text="Frame rate" FontSize="11" Foreground="{StaticResource GreyBrush}" Margin="3,12,0,6"/>
-                            <Border Grid.Row="4" CornerRadius="5" Background="{StaticResource PaperMidBrush}"
-                                    BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="1" Padding="3">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <RadioButton x:Name="Fps30Btn" Grid.Column="0" Style="{StaticResource SegBtn}" GroupName="FpsGroup"
-                                                 Content="30 fps" Click="OptionBtn_Click"/>
-                                    <RadioButton x:Name="Fps60Btn" Grid.Column="1" Style="{StaticResource SegBtn}" GroupName="FpsGroup"
-                                                 Content="60 fps" Click="OptionBtn_Click"/>
-                                </Grid>
-                            </Border>
-
-                            <TextBlock Grid.Row="5" Text="Normal clips go to Desktop\quclip.clips\clips. The 2 min / 5 min buttons save the last minutes to Desktop\quclip.clips\reverse."
-                                       FontSize="11" Foreground="{StaticResource GreyBrush}" TextWrapping="Wrap" Margin="3,14,3,0" LineHeight="16"/>
                         </Grid>
                     </Border>
                 </Grid>
             </Grid>
 
             <!-- Name popup for the last 2 / 5 minutes -->
-            <Border x:Name="ClipNameOverlay" Visibility="Collapsed" Background="#C9E4DCC9"
+            <Border x:Name="ClipNameOverlay" Visibility="Collapsed" Background="#D9050203"
                     CornerRadius="13" MouseLeftButtonDown="ClipNameOverlay_MouseLeftButtonDown">
-                <Border Width="360" HorizontalAlignment="Center" VerticalAlignment="Center"
-                        Background="{StaticResource PaperBrush}" BorderBrush="#6F695F" BorderThickness="1.5"
-                        CornerRadius="6" Padding="20,17,20,16">
+                <Border Width="336" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Background="{StaticResource PanelBgBrush}" BorderBrush="{StaticResource Red700Brush}" BorderThickness="1.5"
+                        CornerRadius="12" Padding="16,13,16,13">
                     <StackPanel>
-                        <TextBlock x:Name="ClipNameTitle" Text="Name your clip" FontFamily="Georgia" FontSize="18"
-                                   FontWeight="Bold" Foreground="{StaticResource InkBrush}"/>
+                        <TextBlock x:Name="ClipNameTitle" Text="Name your clip" FontSize="17" FontWeight="Bold"
+                                   Foreground="{StaticResource Zinc50Brush}"/>
                         <TextBlock x:Name="ClipNameSub" Text="Last 2 min · saved to Desktop\quclip.clips\reverse."
-                                   FontSize="11.5" Foreground="{StaticResource GreyBrush}" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                                   FontSize="10.5" Foreground="{StaticResource Zinc400Brush}" TextWrapping="Wrap" Margin="0,3,0,10"/>
                         <Grid>
                             <TextBox x:Name="ClipNameBox" Style="{StaticResource InputBox}" MaxLength="80"
                                      TextChanged="ClipNameBox_TextChanged"/>
-                            <TextBlock IsHitTestVisible="False" Text="Name your clip…" Foreground="#918A7E" FontSize="13.5"
-                                       VerticalAlignment="Center" Margin="14,0,0,0">
+                            <TextBlock IsHitTestVisible="False" Text="Name your clip…" Foreground="#71717A" FontSize="13"
+                                       VerticalAlignment="Center" Margin="12,0,0,0">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -580,20 +637,20 @@
                                 </TextBlock.Style>
                             </TextBlock>
                         </Grid>
-                        <TextBlock x:Name="ClipNameError" Text="Enter a name to save" FontSize="11.5" FontWeight="SemiBold"
-                                   Foreground="{StaticResource InkBrush}" Margin="2,5,0,0" Visibility="Collapsed"/>
-                        <Grid Margin="0,12,0,0">
+                        <TextBlock x:Name="ClipNameError" Text="Enter a name to save" FontSize="10.5" FontWeight="SemiBold"
+                                   Foreground="{StaticResource Orange300Brush}" Margin="2,4,0,0" Visibility="Collapsed"/>
+                        <Grid Margin="0,10,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Enter to save · Esc to cancel" FontSize="11"
-                                       Foreground="{StaticResource GreyLightBrush}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="0" Text="Enter to save · Esc to cancel" FontSize="10"
+                                       Foreground="{StaticResource Zinc500Brush}" VerticalAlignment="Center"/>
                             <Button x:Name="CancelClipNameBtn" Grid.Column="1" Style="{StaticResource LinkBtn}" Content="Cancel"
                                     VerticalAlignment="Center" Margin="0,0,4,0" Click="CancelClipNameBtn_Click"/>
                             <Button x:Name="SaveClipNameBtn" Grid.Column="2" Style="{StaticResource PrimaryBtn}" Content="Save"
-                                    Height="32" MinWidth="78" FontSize="12.5" Click="SaveClipNameBtn_Click"/>
+                                    Height="32" MinWidth="72" FontSize="12" Click="SaveClipNameBtn_Click"/>
                         </Grid>
                     </StackPanel>
                 </Border>
