@@ -12,9 +12,9 @@
     <Prefer32Bit>false</Prefer32Bit>
     <DebugType>none</DebugType>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <Version>1.5.0</Version>
-    <AssemblyVersion>1.5.0.0</AssemblyVersion>
-    <FileVersion>1.5.0.0</FileVersion>
+    <Version>1.6.0</Version>
+    <AssemblyVersion>1.6.0.0</AssemblyVersion>
+    <FileVersion>1.6.0.0</FileVersion>
     <Product>quclip</Product>
     <AssemblyTitle>quclip</AssemblyTitle>
     <Company>remshinigami</Company>
@@ -22,7 +22,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Resource Include="assets\eye_tile.png" />
+    <Resource Include="assets\eye_logo.png" />
+    <Resource Include="assets\fonts\Poppins-Medium.ttf" />
+    <Resource Include="assets\fonts\Poppins-SemiBold.ttf" />
+    <Resource Include="assets\fonts\Poppins-ExtraBold.ttf" />
+    <Resource Include="assets\fonts\Poppins-Black.ttf" />
   </ItemGroup>
 
   <ItemGroup>

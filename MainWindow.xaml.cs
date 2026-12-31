@@ -68,12 +68,12 @@ namespace Quclip
         private readonly bool _previewMode;
         private bool _previewReady;
 
-        // Tailwind-inspired palette (zinc + red + orange) for dynamic state brushes
-        private static readonly Brush RecordBrush = MakeGradient("#F97316", "#EF4444", "#DC2626");
-        private static readonly Brush SaveBrush = MakeGradient("#EF4444", "#B91C1C", "#7F1D1D");
+        // Red-only blood palette for dynamic state brushes (vertical 3D faces)
+        private static readonly Brush RecordBrush = MakeVerticalGradient("#FF4E5C", "#E52633", "#991B1B");
+        private static readonly Brush SaveBrush = MakeVerticalGradient("#FF4351", "#D81E2C", "#7F1D1D");
         private static readonly Brush StatusNormalBrush = MakeSolid("#A1A1AA");
         private static readonly Brush StatusErrorBrush = MakeSolid("#F87171");
-        private static readonly Brush StatusGoodBrush = MakeSolid("#FDBA74");
+        private static readonly Brush StatusGoodBrush = MakeSolid("#FCA5A5");
 
         public MainWindow() : this(false) { }
 
@@ -104,18 +104,27 @@ namespace Quclip
             return b;
         }
 
-        private static Brush MakeGradient(string from, string mid, string to)
+        private static Brush MakeVerticalGradient(string top, string mid, string bottom)
         {
             var b = new LinearGradientBrush
             {
-                StartPoint = new Point(0, 0.5),
-                EndPoint = new Point(1, 0.5),
+                StartPoint = new Point(0.5, 0),
+                EndPoint = new Point(0.5, 1),
             };
-            b.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(from), 0));
-            b.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(mid), 0.5));
-            b.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(to), 1));
+            b.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(top), 0));
+            b.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(mid), 0.42));
+            b.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(bottom), 1));
             b.Freeze();
             return b;
+        }
+
+        private void StartLogoSpin()
+        {
+            var spin = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(6))
+            {
+                RepeatBehavior = RepeatBehavior.Forever,
+            };
+            LogoRotate.BeginAnimation(RotateTransform.AngleProperty, spin);
         }
 
         private static string FormatElapsed(TimeSpan t)
@@ -137,7 +146,6 @@ namespace Quclip
             StatusText.Foreground = kind == StatusKind.Error ? StatusErrorBrush
                                  : kind == StatusKind.Good ? StatusGoodBrush
                                  : StatusNormalBrush;
-            StatusText.FontWeight = kind == StatusKind.Error ? FontWeights.SemiBold : FontWeights.Normal;
         }
 
         private void StartPulse()
@@ -707,6 +715,7 @@ namespace Quclip
             }
 
             CleanupStaleTemp();
+            StartLogoSpin();
             _bufferStarting = true;
             UpdateUi();
             SetStatus("Starting background buffer…", StatusKind.Normal);

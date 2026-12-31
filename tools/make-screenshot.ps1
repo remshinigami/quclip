@@ -41,14 +41,14 @@ $g.CompositingQuality = [System.Drawing.Drawing2D.CompositingQuality]::HighQuali
 $rect = New-Object System.Drawing.RectangleF(0, 0, $W, $H)
 $bg = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
     $rect,
-    [System.Drawing.ColorTranslator]::FromHtml("#1D0D0F"),
-    [System.Drawing.ColorTranslator]::FromHtml("#060405"),
+    [System.Drawing.ColorTranslator]::FromHtml("#220A0F"),
+    [System.Drawing.ColorTranslator]::FromHtml("#060304"),
     [System.Drawing.Drawing2D.LinearGradientMode]::ForwardDiagonal)
 $g.FillRectangle($bg, $rect)
 $bg.Dispose()
 
 # subtle Tailwind-style dot grid
-$dot = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(40, 239, 68, 68))
+$dot = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(38, 239, 68, 68))
 for ($yy = 20; $yy -lt $H; $yy += 28) {
     for ($xx = 20; $xx -lt $W; $xx += 28) {
         $g.FillEllipse($dot, ($xx - 0.7), ($yy - 0.7), 1.4, 1.4)
@@ -58,8 +58,8 @@ $dot.Dispose()
 $g.Dispose()
 
 Add-SmoothGlow $bmp 120 40 420 320 "#EF4444" 56
-Add-SmoothGlow $bmp ($W - 90) ($H - 60) 380 320 "#F97316" 30
-Add-SmoothGlow $bmp ($W / 2) $H 460 240 "#991B1B" 36
+Add-SmoothGlow $bmp ($W - 90) ($H - 60) 380 320 "#BE123C" 34
+Add-SmoothGlow $bmp ($W / 2) $H 460 240 "#991B1B" 38
 
 $g = [System.Drawing.Graphics]::FromImage($bmp)
 $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality

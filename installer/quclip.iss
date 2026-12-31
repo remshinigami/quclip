@@ -2,7 +2,7 @@
 ; Build with: ISCC.exe installer\quclip.iss   (or tools\build-installer.ps1)
 
 #define MyAppName "quclip"
-#define MyAppVersion "1.5.0"
+#define MyAppVersion "1.6.0"
 #define MyAppPublisher "remshinigami"
 #define MyAppURL "https://github.com/remshinigami/quclip"
 #define MyAppExeName "quclip.exe"
@@ -16,10 +16,10 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}/issues
 AppUpdatesURL={#MyAppURL}/releases
-VersionInfoVersion=1.5.0.0
+VersionInfoVersion=1.6.0.0
 VersionInfoTextVersion={#MyAppVersion}
 VersionInfoProductName={#MyAppName}
-VersionInfoProductVersion=1.5.0.0
+VersionInfoProductVersion=1.6.0.0
 VersionInfoDescription=quclip setup
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoCopyright=Copyright (c) 2026 {#MyAppPublisher}
@@ -39,12 +39,12 @@ MinVersion=10.0.18362
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 
-; Look & feel: dark blood-red wizard with the giant eye artwork
+; Look & feel: red-only dark wizard with the bare spinning eye artwork
 WizardStyle=modern dark hidebevels
 WizardBackImageFile=wizard-back.png
-WizardBackColor=#0B0607
+WizardBackColor=#0B0507
 WizardImageFile=wizard-side.png
-WizardImageBackColor=#0B0607
+WizardImageBackColor=#0B0507
 WizardSmallImageFile=wizard-small.png
 WizardSmallImageBackColor=none
 WizardImageStretch=yes
@@ -64,7 +64,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
 WelcomeLabel1=Install quclip
-WelcomeLabel2=quclip is a red-hot screen recorder for Windows 10 and 11.%n%nIt captures your full screen together with your microphone and system audio, lets you name the clip, and saves it to Desktop\quclip.clips\clips. The 2 min / 5 min buttons save the last minutes to Desktop\quclip.clips\reverse.%n%nThis wizard will install quclip on your PC and add a shortcut to your desktop.
+WelcomeLabel2=quclip is a bold, blood-red screen recorder for Windows 10 and 11.%n%nIt captures your full screen together with your microphone and system audio, lets you name the clip, and saves it to Desktop\quclip.clips\clips. The 2 min / 5 min buttons save the last minutes to Desktop\quclip.clips\reverse.%n%nThis wizard will install quclip on your PC and add a shortcut to your desktop.
 FinishedHeadingLabel=quclip is ready to clip
 FinishedLabel=quclip has been installed on your computer.%n%nClick Finish to launch it and record your first clip.
 

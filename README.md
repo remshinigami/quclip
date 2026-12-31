@@ -1,17 +1,17 @@
 <p align="center">
-  <img src="docs/banner.png" alt="quclip - a tiny, blood-red screen recorder for Windows 10 & 11" width="100%">
+  <img src="docs/banner.png" alt="quclip - a bold, blood-red screen recorder for Windows 10 & 11" width="100%">
 </p>
 
 <p align="center">
   <b>A tiny, blood-red screen recorder for Windows 10 &amp; 11.</b><br>
-  Full screen + microphone + system audio. Name it. Save it. Clip the last 2 or 5 minutes anytime.
+  Full screen + microphone + system audio. Bold Poppins type, tactile 3D buttons, and a bare blood-eye logo that never stops spinning.
 </p>
 
 <p align="center">
   <a href="https://github.com/remshinigami/quclip/releases/latest/download/quclip-setup.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-quclip--setup.exe-EF4444?style=for-the-badge&amp;labelColor=18181B&amp;logo=windows11&amp;logoColor=FAFAFA"></a>
-  <img alt="Windows 10 1903+ / 11" src="https://img.shields.io/badge/Windows-10%201903%2B%20%7C%2011-27272A?style=for-the-badge&amp;labelColor=18181B&amp;logo=windows&amp;logoColor=F97316">
+  <img alt="Windows 10 1903+ / 11" src="https://img.shields.io/badge/Windows-10%201903%2B%20%7C%2011-27272A?style=for-the-badge&amp;labelColor=18181B&amp;logo=windows&amp;logoColor=EF4444">
   <img alt=".NET Framework 4.8" src="https://img.shields.io/badge/.NET%20Framework-4.8-27272A?style=for-the-badge&amp;labelColor=18181B">
-  <img alt="MIT license" src="https://img.shields.io/badge/License-MIT-F97316?style=for-the-badge&amp;labelColor=18181B">
+  <img alt="MIT license" src="https://img.shields.io/badge/License-MIT-EF4444?style=for-the-badge&amp;labelColor=18181B">
 </p>
 
 <p align="center">
@@ -100,11 +100,15 @@ restarts it with the new audio sources.
   never loses your recording.
 - **Hardware-friendly capture:** ffmpeg `ddagrab` (Desktop Duplication) with automatic fallback
   to `gdigrab`, H.264 `libx264` ultrafast CRF 20, keyframe every 2 seconds, AAC 160 kbps.
-- **Blood-red dark UI:** a compact 400×312 rounded window built from Tailwind-inspired design tokens
-  (zinc-950 blacks, red-500 / orange-500 accents, red-orange gradients), with the giant blood-eye
-  logo in the header, behind the panels and as the multi-size app icon. No shadow behind the window.
-- **Matching blood-red installer:** dark Inno Setup wizard with the giant eye artwork, red/orange
-  glow, dot-grid background and rounded tile icon.
+- **Blood-red dark UI, red only:** a compact 400×312 rounded window in a red-only palette
+  (zinc-950 blacks, crimson and blood-red gradients, no orange), set in bundled **Poppins**
+  (Medium / SemiBold / ExtraBold / Black) for bold, web-style typography. Every button is a
+  tactile 3D keycap with a lit gradient face, depth base, gloss and press travel.
+- **Spinning bare-eye logo:** the blood-eye eyeball sits alone in the header (no square tile
+  behind it) and rotates continuously, with a soft red glow. The same bare eye is the subtle
+  watermark, the multi-size app icon and the installer artwork.
+- **Matching blood-red installer:** dark Inno Setup wizard with the bare eye, Poppins wordmark,
+  red glows, dot-grid background and no orange accents.
 
 ## Files quclip uses
 
@@ -136,7 +140,7 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1 -FfmpegPath C:\path\to\
 # 2. Build the installer -> dist\quclip-setup.exe (Inno Setup 7 required)
 powershell -ExecutionPolicy Bypass -File tools\build-installer.ps1
 
-# Optional: regenerate the blood-eye logo / app icon / installer artwork / README images
+# Optional: regenerate the bare-eye logo / app icon / installer artwork / README images
 powershell -ExecutionPolicy Bypass -File tools\make-assets.ps1
 powershell -ExecutionPolicy Bypass -File tools\make-installer-assets.ps1
 powershell -ExecutionPolicy Bypass -File tools\make-brand-assets.ps1
@@ -154,13 +158,14 @@ attaches `quclip-setup.exe` to the release.
 ```
 Quclip.csproj              WPF app, net48, AnyCPU
 App.xaml / App.xaml.cs     startup, error dialog, --render dev helper
-MainWindow.xaml / .cs      blood-red/zinc Tailwind-token UI, recording flow, settings panel,
-                           rolling buffer state, reverse clip naming popup
+MainWindow.xaml / .cs      red-only 3D UI with Poppins typography, continuously spinning
+                           bare-eye logo, recording flow, settings panel, rolling buffer
+                           state, reverse clip naming popup
 assets/
   eye_original.png         original blood-eye artwork (1536×1024)
-  eye_logo.png             square 512×512 blood-eye logo source
-  eye_tile.png             rounded 512×512 blood-black tile with orange/red rim, used in the UI
-quclip.ico                 rounded blood-eye tile app icon (multi-size 16–256)
+  eye_logo.png             transparent 512×512 bare eyeball logo (no square tile)
+  fonts/                   bundled Poppins: Medium, SemiBold, ExtraBold, Black + OFL.txt
+quclip.ico                 transparent bare-eye app icon (multi-size 16–256)
 Recording/
   Ffmpeg.cs                ffmpeg lookup + process helpers
   ScreenRecorder.cs        ddagrab / gdigrab capture: direct MP4 for normal recording, or
@@ -173,16 +178,16 @@ Recording/
   ClipSaver.cs             title slug, clips/reverse folders, instant move of the finished MP4
 installer/
   quclip.iss               Inno Setup script (per-user install, shortcuts, uninstaller, dark wizard)
-  wizard-side.png          dark blood setup panel with giant eye + wordmark
-  wizard-small.png         rounded blood-eye setup tile
-  wizard-back.png          dark blood setup page background with glow + dot grid
+  wizard-side.png          dark blood setup panel with big bare eye + Poppins wordmark
+  wizard-small.png         bare blood-eye setup icon (no tile)
+  wizard-back.png          dark blood setup page background with red glow + dot grid
 tools/
   asset-glow.ps1           shared smooth, dithered radial glow helper for GDI+ artwork
   build.ps1                build + assemble dist\quclip
   build-installer.ps1      compile installer\quclip.iss -> dist\quclip-setup.exe
-  make-assets.ps1          rebuild blood-eye logo, rounded tile + multi-size .ico
-  make-installer-assets.ps1 rebuild dark wizard artwork and background
-  make-brand-assets.ps1    rebuild README banner and GitHub social preview
+  make-assets.ps1          rebuild transparent bare-eye logo + multi-size .ico
+  make-installer-assets.ps1 rebuild dark wizard artwork and background (bare eye + Poppins)
+  make-brand-assets.ps1    rebuild README banner and GitHub social preview (bare eye + Poppins)
   make-screenshot.ps1      compose docs\screenshot.png from a --render preview folder
 docs/
   screenshot.png           README app screenshot (dark blood-red UI states)
@@ -230,5 +235,6 @@ docs/
 ## Credits & license
 
 - Code and artwork: [remshinigami](https://github.com/remshinigami) — [MIT License](LICENSE).
-- Bundles [ffmpeg](https://ffmpeg.org/) (unmodified GPL build; ffmpeg is a trademark of Fabrice Bellard)
-  and [NAudio](https://github.com/naudio/NAudio) (MIT).
+- Bundles [ffmpeg](https://ffmpeg.org/) (unmodified GPL build; ffmpeg is a trademark of Fabrice Bellard),
+  [NAudio](https://github.com/naudio/NAudio) (MIT) and the [Poppins](https://fonts.google.com/specimen/Poppins)
+  typeface by the Indian Type Foundry (SIL Open Font License 1.1, see `assets/fonts/OFL.txt`).
